@@ -1,0 +1,79 @@
+{
+  "folders": {
+    "items": {
+      "src": {},
+      "test": {},
+      "host": {}
+    }
+  },
+  "packages": {
+    "Sirloin.Domain.Shared": {
+      "path": "src/Sirloin.Domain.Shared/Sirloin.Domain.Shared.abppkg",
+      "folder": "src"
+    },
+    "Sirloin.Domain": {
+      "path": "src/Sirloin.Domain/Sirloin.Domain.abppkg",
+      "folder": "src"
+    },
+    "Sirloin.Application.Contracts": {
+      "path": "src/Sirloin.Application.Contracts/Sirloin.Application.Contracts.abppkg",
+      "folder": "src"
+    },
+    "Sirloin.Application": {
+      "path": "src/Sirloin.Application/Sirloin.Application.abppkg",
+      "folder": "src"
+    },
+    "Sirloin.EntityFrameworkCore": {
+      "path": "src/Sirloin.EntityFrameworkCore/Sirloin.EntityFrameworkCore.abppkg",
+      "folder": "src"
+    },
+    "Sirloin.MongoDB": {
+      "path": "src/Sirloin.MongoDB/Sirloin.MongoDB.abppkg",
+      "folder": "src"
+    },
+    "Sirloin.HttpApi": {
+      "path": "src/Sirloin.HttpApi/Sirloin.HttpApi.abppkg",
+      "folder": "src"
+    },
+    "Sirloin.HttpApi.Client": {
+      "path": "src/Sirloin.HttpApi.Client/Sirloin.HttpApi.Client.abppkg",
+      "folder": "src"
+    },
+    "Sirloin.TestBase": {
+      "path": "test/Sirloin.TestBase/Sirloin.TestBase.abppkg",
+      "folder": "test"
+    },
+    "Sirloin.EntityFrameworkCore.Tests": {
+      "path": "test/Sirloin.EntityFrameworkCore.Tests/Sirloin.EntityFrameworkCore.Tests.abppkg",
+      "folder": "test"
+    },
+    "Sirloin.MongoDB.Tests": {
+      "path": "test/Sirloin.MongoDB.Tests/Sirloin.MongoDB.Tests.abppkg",
+      "folder": "test"
+    },
+    "Sirloin.Domain.Tests": {
+      "path": "test/Sirloin.Domain.Tests/Sirloin.Domain.Tests.abppkg",
+      "folder": "test"
+    },
+    "Sirloin.Application.Tests": {
+      "path": "test/Sirloin.Application.Tests/Sirloin.Application.Tests.abppkg",
+      "folder": "test"
+    },
+    "Sirloin.HttpApi.Host": {
+      "path": "host/Sirloin.HttpApi.Host/Sirloin.HttpApi.Host.abppkg",
+      "folder": "host"
+    },
+    "Sirloin.HttpApi.Client.ConsoleTestApp": {
+      "path": "test/Sirloin.HttpApi.Client.ConsoleTestApp/Sirloin.HttpApi.Client.ConsoleTestApp.abppkg",
+      "folder": "test"
+    },
+    "Sirloin.AuthServer": {
+      "path": "host/Sirloin.AuthServer/Sirloin.AuthServer.abppkg",
+      "folder": "host"
+    },
+    "Sirloin.Host.Shared": {
+      "path": "host/Sirloin.Host.Shared/Sirloin.Host.Shared.abppkg",
+      "folder": "host"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "modules": {
+    "Sirloin": {
+      "path": "Sirloin.abpmdl"
+    }
+  }
+}

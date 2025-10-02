@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\common.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Sirloin</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.AutoMapper" Version="9.2.1" />
+    <PackageReference Include="Volo.Abp.Ddd.Application" Version="9.2.1" />
+    <ProjectReference Include="..\Sirloin.Application.Contracts\Sirloin.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Sirloin.Domain\Sirloin.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
