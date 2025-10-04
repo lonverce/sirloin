@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sirloin.Accounts;
+using Sirloin.Sessions;
 using Sirloin.Users;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore.Modeling;
@@ -22,6 +23,7 @@ public static class SirloinDbContextModelCreatingExtensions
             //Indexes
             b.HasIndex(q => q.Name).IsUnique();
             b.HasIndex(q => q.EmailAddress).IsUnique();
+            b.HasIndex(q => q.CreationTime).IsDescending();
         });
 
         builder.Entity<SirloinUser>(b =>
@@ -32,6 +34,16 @@ public static class SirloinDbContextModelCreatingExtensions
             b.HasIndex(q => q.DisplayName).IsUnique();
             b.HasIndex(q => q.SirloinAccountId).IsUnique();
             b.HasIndex(q => q.StaffAccount).IsUnique();
+            b.HasIndex(q => q.CreationTime).IsDescending();
+        });
+        
+        builder.Entity<SirloinSession>(b =>
+        {
+            b.ToTable(SirloinDbProperties.DbTablePrefix + "Sessions", SirloinDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+            b.HasIndex(q => q.SirloinAccountId);
+            b.HasIndex(q => q.CreationTime).IsDescending();
         });
     }
 }

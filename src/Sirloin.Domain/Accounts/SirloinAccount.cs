@@ -1,5 +1,7 @@
 using System;
 using System.ComponentModel.DataAnnotations;
+using Sirloin.Accounts.Events;
+using Volo.Abp.Auditing;
 using Volo.Abp.Domain.Entities;
 
 namespace Sirloin.Accounts;
@@ -7,7 +9,7 @@ namespace Sirloin.Accounts;
 /// <summary>
 /// 账户
 /// </summary>
-public class SirloinAccount : BasicAggregateRoot<Guid>
+public class SirloinAccount : AggregateRoot<Guid>, IHasCreationTime
 {
     /// <summary>
     /// 登录账号
@@ -27,5 +29,39 @@ public class SirloinAccount : BasicAggregateRoot<Guid>
     /// <summary>
     /// 是否已禁用
     /// </summary>
-    public bool Disabled { get; set; }
+    public bool Disabled { get; private set; }
+
+    /// <summary>
+    /// 创建日期
+    /// </summary>
+    public required DateTime CreationTime { get; init; }
+
+    public SirloinAccount(Guid id) : base(id)
+    {
+        Disabled = true;
+    }
+    
+    private SirloinAccount(){}
+
+    public void Disable()
+    {
+        if (Disabled)
+        {
+            return;
+        }
+        
+        Disabled = true;
+        AddLocalEvent(new SirloinAccountDisabledEvent(Id));
+    }
+
+    public void Enable()
+    {
+        if (!Disabled)
+        {
+            return;
+        }
+        
+        Disabled = false;
+        AddLocalEvent(new SirloinAccountEnabledEvent(Id));
+    }
 }

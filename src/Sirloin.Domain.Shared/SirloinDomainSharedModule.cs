@@ -25,14 +25,14 @@ public class SirloinDomainSharedModule : AbpModule
         Configure<AbpLocalizationOptions>(options =>
         {
             options.Resources
-                .Add<SirloinResource>("en")
+                .Add<SirloinResource>("zh-Hans")
                 .AddBaseTypes(typeof(AbpValidationResource))
                 .AddVirtualJson("/Localization/Sirloin");
         });
 
         Configure<AbpExceptionLocalizationOptions>(options =>
         {
-            options.MapCodeNamespace("Sirloin", typeof(SirloinResource));
+            options.MapCodeNamespace("SE", typeof(SirloinResource));
         });
     }
 }

@@ -1,7 +1,7 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors;
@@ -9,12 +9,16 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Tokens;
 using Sirloin.EntityFrameworkCore;
 using StackExchange.Redis;
 using Microsoft.OpenApi.Models;
+using Sirloin.Infrastructures;
+using Sirloin.Sessions;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Authentication.JwtBearer;
 using Volo.Abp.AspNetCore.Serilog;
+using Volo.Abp.Auditing;
 using Volo.Abp.Autofac;
 using Volo.Abp.Caching;
 using Volo.Abp.Caching.StackExchangeRedis;
@@ -50,6 +54,11 @@ public class SirloinHttpApiHostModule : AbpModule
         {
             options.UseMySQL();
         });
+        
+        Configure<AbpAuditingOptions>(options =>
+        {
+            options.IsEnabled = false;
+        });
 
         Configure<AbpMultiTenancyOptions>(options =>
         {
@@ -67,18 +76,38 @@ public class SirloinHttpApiHostModule : AbpModule
             });
         }
 
-        context.Services.AddAbpSwaggerGenWithOAuth(
-            configuration["AuthServer:Authority"]!,
-            new Dictionary<string, string>
+        context.Services.AddAbpSwaggerGen(options =>
+        {
+            options.SwaggerDoc("v1", new OpenApiInfo { Title = "Sirloin API", Version = "v1" });
+            options.DocInclusionPredicate((docName, description) => true);
+            options.CustomSchemaIds(type => type.FullName);
+            
+            options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {
-                {"Sirloin", "Sirloin API"}
-            },
-            options =>
-            {
-                options.SwaggerDoc("v1", new OpenApiInfo {Title = "Sirloin API", Version = "v1"});
-                options.DocInclusionPredicate((docName, description) => true);
-                options.CustomSchemaIds(type => type.FullName);
+                Description = "输入 JWT Token（不需要加 'Bearer ' 前缀）",
+                Name = "Authorization",
+                In = ParameterLocation.Header,
+                Type = SecuritySchemeType.Http,
+                Scheme = "bearer",
+                BearerFormat = "JWT"
             });
+            
+            // 全局添加安全要求
+            options.AddSecurityRequirement(new OpenApiSecurityRequirement
+            {
+                {
+                    new OpenApiSecurityScheme
+                    {
+                        Reference = new OpenApiReference
+                        {
+                            Type = ReferenceType.SecurityScheme,
+                            Id = "Bearer"
+                        }
+                    },
+                    Array.Empty<string>()
+                }
+            });
+        });
 
         Configure<AbpLocalizationOptions>(options =>
         {
@@ -104,12 +133,47 @@ public class SirloinHttpApiHostModule : AbpModule
             options.Languages.Add(new LanguageInfo("el", "el", "Ελληνικά"));
         });
 
+        /*
+         * # 生成私钥
+           openssl genrsa -out private.pem 2048
+           
+           # 生成公钥
+           openssl rsa -in private.pem -pubout -out public.pem
+           
+           openssl pkcs8 -topk8 -inform PEM -outform PEM -nocrypt -in private.pem -out private_pkcs8.pem
+         */
+        var publicKeyPem = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "JwtRsa", "public.pem"));
+        var privateKeyPem = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "JwtRsa", "private_pkcs8.pem"));
+        var rsa = RSA.Create();
+        rsa.ImportFromPem(publicKeyPem.ToCharArray());
+        var publicKey = new RsaSecurityKey(rsa);
+        const string issuer = "https://sirloin.com";
+        const string audience = "Sirloin";
+        
+        Configure<SessionJwtOptions>(options =>
+        {
+            options.PrivateKey = privateKeyPem;
+            options.Issuer = issuer;
+            options.Audience = audience;
+        });
+        
         context.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddAbpJwtBearer(options =>
             {
-                options.Authority = configuration["AuthServer:Authority"];
-                options.RequireHttpsMetadata = configuration.GetValue<bool>("AuthServer:RequireHttpsMetadata");
-                options.Audience = "Sirloin";
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = issuer,
+
+                    ValidateAudience = true,
+                    ValidAudience = audience,
+
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.Zero,
+
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = publicKey
+                };
             });
 
         Configure<AbpDistributedCacheOptions>(options =>
@@ -142,6 +206,13 @@ public class SirloinHttpApiHostModule : AbpModule
                     .AllowCredentials();
             });
         });
+
+        context.Services.AddSingleton<ISessionVerifyCodeGenerator, VerifyCodeGenerator>();
+        context.Services.AddSingleton<ISessionVerifyCodeSender, VerifyCodeEmailSender>();
+        context.Services.AddSingleton<ISessionJwtBuilder, SessionJwtBuilder>();
+        
+        Configure<EmailSenderOptions>(options => configuration.Bind("EmailSender", options));
+        Configure<AdminSessionOptions>(options => configuration.Bind("Admin", options));
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
@@ -149,29 +220,20 @@ public class SirloinHttpApiHostModule : AbpModule
         var app = context.GetApplicationBuilder();
         var env = context.GetEnvironment();
 
-        if (env.IsDevelopment())
-        {
-            app.UseDeveloperExceptionPage();
-        }
-        else
-        {
-            app.UseHsts();
-        }
-
+        app.UseHsts();
         app.UseCorrelationId();
         app.UseRouting();
         app.UseCors();
         app.UseAuthentication();
-        app.UseAbpRequestLocalization();
+        app.UseAbpRequestLocalization(options =>
+        {
+            options.SetDefaultCulture("zh-Hans");
+        });
         app.UseAuthorization();
         app.UseSwagger();
         app.UseAbpSwaggerUI(options =>
         {
             options.SwaggerEndpoint("/swagger/v1/swagger.json", "Support APP API");
-
-            var configuration = context.GetConfiguration();
-            options.OAuthClientId(configuration["AuthServer:SwaggerClientId"]);
-            options.OAuthScopes("Sirloin");
         });
         app.UseAbpSerilogEnrichers();
         app.UseConfiguredEndpoints();

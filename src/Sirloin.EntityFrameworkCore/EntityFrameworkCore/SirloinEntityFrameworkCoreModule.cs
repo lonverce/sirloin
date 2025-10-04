@@ -1,4 +1,8 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Sirloin.Accounts;
+using Sirloin.Repositories;
+using Sirloin.Sessions;
+using Sirloin.Users;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.Modularity;
 
@@ -14,9 +18,9 @@ public class SirloinEntityFrameworkCoreModule : AbpModule
     {
         context.Services.AddAbpDbContext<SirloinDbContext>(options =>
         {
-                /* Add custom repositories here. Example:
-                 * options.AddRepository<Question, EfCoreQuestionRepository>();
-                 */
+            options.AddRepository<SirloinAccount, SirloinAccountRepository>();
+            options.AddRepository<SirloinUser, SirloinUserRepository>();
+            options.AddRepository<SirloinSession, SirloinSessionRepository>();
         });
     }
 }

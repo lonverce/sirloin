@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sirloin.Accounts;
+using Sirloin.Sessions;
 using Sirloin.Users;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
@@ -12,6 +13,8 @@ public class SirloinDbContext : AbpDbContext<SirloinDbContext>, ISirloinDbContex
     public DbSet<SirloinAccount> Accounts { get; set; }
     
     public DbSet<SirloinUser> Users { get; set; }
+    
+    public DbSet<SirloinSession> Sessions { get; set; }
 
     public SirloinDbContext(DbContextOptions<SirloinDbContext> options)
         : base(options)

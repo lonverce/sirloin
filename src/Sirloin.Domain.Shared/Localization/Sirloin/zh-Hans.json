@@ -1,7 +1,16 @@
 {
   "culture": "zh-Hans",
   "texts": {
-    "MyAccount": "我的账户",
-    "SamplePageMessage": "Sirloin 模块的示例页面"
+    "SE:EmailAddressNotFound": "此邮箱未绑定系统账户，请联系管理员开通。",
+    "SE:AccountDisabled": "此账户被系统限制使用，无法登录。",
+    "SE:EmailAddressInUsed": "此邮箱地址已被使用",
+    "SE:AccountNameInUsed": "此账号名已被使用",
+    "SE:SessionExpired": "此会话已过期，请重新登录",
+    "SE:VerifyExpired": "此验证码已超过有效期",
+    "SE:VerifyFailed": "验证码不正确",
+    "SE:SessionWrongStatus": "当前会话状态禁止执行此操作",
+    "SE:MaxRetryCountExceeded": "验证码超过最大重试次数限制",
+    "SE:InvalidAdminAccountOrPassword": "管理员账号/密码错误",
+    "SE:SendEmailVerifyFailed": "发送验证码邮件到{EmailAddress}时失败"
   }
 }

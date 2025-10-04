@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel.DataAnnotations;
+using Volo.Abp.Auditing;
 using Volo.Abp.Domain.Entities;
 
 namespace Sirloin.Users;
@@ -7,7 +8,7 @@ namespace Sirloin.Users;
 /// <summary>
 /// 用户信息
 /// </summary>
-public class SirloinUser : BasicAggregateRoot<Guid>
+public class SirloinUser : AggregateRoot<Guid>, IHasCreationTime
 {
     /// <summary>
     /// 账户Id
@@ -25,4 +26,10 @@ public class SirloinUser : BasicAggregateRoot<Guid>
     /// </summary>
     [MaxLength(SirloinUserConst.MaxStaffAccountLength)]
     public required string StaffAccount { get; set; }
+
+    public required DateTime CreationTime { get; init; }
+    
+    public SirloinUser(Guid id):base(id){}
+    
+    private SirloinUser(){}
 }
