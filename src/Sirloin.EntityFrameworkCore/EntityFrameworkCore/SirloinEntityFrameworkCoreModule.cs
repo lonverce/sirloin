@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Sirloin.Accounts;
+using Sirloin.Arrangements;
 using Sirloin.Repositories;
 using Sirloin.Sessions;
 using Sirloin.Users;
@@ -21,6 +22,7 @@ public class SirloinEntityFrameworkCoreModule : AbpModule
             options.AddRepository<SirloinAccount, SirloinAccountRepository>();
             options.AddRepository<SirloinUser, SirloinUserRepository>();
             options.AddRepository<SirloinSession, SirloinSessionRepository>();
+            options.AddRepository<Arrangement, ArrangementRepository>();
         });
     }
 }

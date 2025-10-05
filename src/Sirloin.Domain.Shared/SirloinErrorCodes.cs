@@ -31,4 +31,16 @@ public static class SirloinErrorCodes
     public const string UserNotFound = "SE:UserNotFound";
     
     public const string InvalidSession = "SE:InvalidSession";
+    
+    public const string BaseItemNotFound = "SE:BaseItemNotFound";
+    
+    public const string MapItemNotFound = "SE:MapItemNotFound";
+    
+    public const string MapItemNameConflict = "SE:MapItemNameConflict";
+    
+    public const string OffItemNameConflict  = "SE:OffItemNameConflict";
+    
+    public const string AutoAddItemNameContainsAdd = "SE:AutoAddItemNameContainsAdd";
+
+    public const string AutoAddItemSetOt = "SE:AutoAddItemSetOt";
 }

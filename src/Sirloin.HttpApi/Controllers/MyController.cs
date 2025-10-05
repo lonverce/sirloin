@@ -4,9 +4,9 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sirloin.Accounts;
+using Sirloin.Arrangements;
 using Sirloin.Sessions;
 using Sirloin.Users;
-using Volo.Abp.Security.Claims;
 using Volo.Abp.Users;
 
 namespace Sirloin.Controllers;
@@ -47,5 +47,14 @@ public class MyController : SirloinController
     )
     {
         return await appService.GetAsync(CurrentSirloinAccountId, cancellationToken);
+    }
+    
+    [Authorize(Roles = SirloinSessionConst.UserRole)]
+    [HttpPost("reload-arrangements")]
+    public async Task ReloadAsync(
+        [FromServices]IArrangementAppService appService,
+        CancellationToken cancellationToken = default)
+    {
+        await appService.ReloadAsync(cancellationToken);
     }
 }

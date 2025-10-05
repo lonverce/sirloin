@@ -1,0 +1,35 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Sirloin.Arrangements;
+using Volo.Abp.Application.Dtos;
+
+namespace Sirloin.Controllers;
+
+[Authorize]
+[Route("api/arrangements")]
+public class ArrangementController(IArrangementAppService appService) : SirloinController
+{
+    [HttpGet]
+    public async Task<PagedResultDto<ArrangementListDto>> GetListAsync(
+        [FromQuery]SearchArrangementListRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await appService.GetPageAsync(request, cancellationToken);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ArrangementDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await appService.GetAsync(id, cancellationToken);
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ArrangementDto> UpdateAsync(Guid id, [FromBody]UpdateArrangementRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await appService.UpdateAsync(id, request, cancellationToken);
+    }
+}

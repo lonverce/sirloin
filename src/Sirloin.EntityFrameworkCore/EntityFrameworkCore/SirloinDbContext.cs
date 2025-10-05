@@ -1,9 +1,15 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System;
+using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Sirloin.Accounts;
+using Sirloin.Arrangements;
+using Sirloin.Core;
 using Sirloin.Sessions;
 using Sirloin.Users;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.Users;
 
 namespace Sirloin.EntityFrameworkCore;
 
@@ -15,11 +21,14 @@ public class SirloinDbContext : AbpDbContext<SirloinDbContext>, ISirloinDbContex
     public DbSet<SirloinUser> Users { get; set; }
     
     public DbSet<SirloinSession> Sessions { get; set; }
+    
+    public DbSet<Arrangement> Arrangements { get; set; }
+
+    protected virtual bool IsUserResourceFilterEnabled => DataFilter?.IsEnabled<IIsSirloinUserResource>() ?? false;
 
     public SirloinDbContext(DbContextOptions<SirloinDbContext> options)
         : base(options)
     {
-
     }
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -27,5 +36,36 @@ public class SirloinDbContext : AbpDbContext<SirloinDbContext>, ISirloinDbContex
         base.OnModelCreating(builder);
 
         builder.ConfigureSirloin();
+    }
+    
+    protected override bool ShouldFilterEntity<TEntity>(IMutableEntityType entityType)
+    {
+        if (typeof(IIsSirloinUserResource).IsAssignableFrom(typeof(TEntity)))
+        {
+            return true;
+        }
+
+        return base.ShouldFilterEntity<TEntity>(entityType);
+    }
+
+    protected override Expression<Func<TEntity, bool>>? CreateFilterExpression<TEntity>(ModelBuilder modelBuilder)
+    {
+        var expression = base.CreateFilterExpression<TEntity>(modelBuilder);
+
+        if (!typeof(IIsSirloinUserResource).IsAssignableFrom(typeof(TEntity)))
+        {
+            return expression;
+        }
+
+        var currentUser = LazyServiceProvider.LazyGetRequiredService<ICurrentUser>();
+
+        var userId = currentUser.Id;
+        Expression<Func<TEntity, bool>> isUserResourceFilter =
+            e => !IsUserResourceFilterEnabled || EF.Property<Guid>(e, "SirloinUserId") == userId;
+                
+        expression = expression == null 
+            ? isUserResourceFilter 
+            : QueryFilterExpressionHelper.CombineExpressions(expression, isUserResourceFilter);
+        return expression;
     }
 }

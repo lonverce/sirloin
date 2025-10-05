@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sirloin.Accounts;
+using Sirloin.Arrangements;
 using Sirloin.Sessions;
 using Sirloin.Users;
 using Volo.Abp;
@@ -44,6 +45,71 @@ public static class SirloinDbContextModelCreatingExtensions
             b.ConfigureByConvention();
             b.HasIndex(q => q.SirloinAccountId);
             b.HasIndex(q => q.CreationTime).IsDescending();
+        });
+        
+        builder.Entity<Arrangement>(b =>
+        {
+            b.ToTable(SirloinDbProperties.DbTablePrefix + "Arrangements", SirloinDbProperties.DbSchema);
+
+            b.ConfigureByConvention();
+
+            b.HasMany(q => q.BaseItems)
+                .WithOne()
+                .HasForeignKey(q => q.ArrangementId);
+
+            b.HasMany(q => q.MapItems)
+                .WithOne()
+                .HasForeignKey(q => q.ArrangementId);
+
+            b.HasMany(q => q.OffItems)
+                .WithOne()
+                .HasForeignKey(q => q.ArrangementId);
+            
+            b.HasIndex(q => new
+            {
+                q.SirloinUserId,
+                q.Brand,
+                q.StoreId
+            });
+            
+            b.HasIndex(q => q.CreationTime).IsDescending();
+        });
+
+        builder.Entity<BaseItem>(b =>
+        {
+            b.ToTable(SirloinDbProperties.DbTablePrefix + "ArrangementBaseItems", SirloinDbProperties.DbSchema);
+            
+            b.ConfigureByConvention();
+        });
+        
+        builder.Entity<MapItem>(b =>
+        {
+            b.ToTable(SirloinDbProperties.DbTablePrefix + "ArrangementMapItems", SirloinDbProperties.DbSchema);
+            
+            b.ConfigureByConvention();
+            
+            b.HasOne(x => x.BaseItem)
+                .WithMany()
+                .HasForeignKey(q => q.BaseItemId);
+
+            b.HasIndex(x => new
+            {
+                x.ArrangementId,
+                x.Name
+            }).IsUnique();
+        });
+
+        builder.Entity<OffItem>(b =>
+        {
+            b.ToTable(SirloinDbProperties.DbTablePrefix + "ArrangementOffItems", SirloinDbProperties.DbSchema);
+            
+            b.ConfigureByConvention();
+
+            b.HasIndex(x => new
+            {
+                x.ArrangementId,
+                x.Name
+            }).IsUnique();
         });
     }
 }

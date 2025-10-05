@@ -50,18 +50,18 @@ public class UserAppService : SirloinAppService, IUserAppService
             CreationTime = now
         };
         
-        var user = new SirloinUser(GuidGenerator.Create())
+        var user = new SirloinUser(GuidGenerator.Create(), staffAccountName)
         {
             SirloinAccountId = account.Id,
             DisplayName = displayName,
-            StaffAccount = staffAccountName,
             CreationTime = now,
         };
 
         account.Enable();
         await AccountRepository.InsertAsync(account, false, cancellationToken);
         await UserRepository.InsertAsync(user, false, cancellationToken);
-        return ObjectMapper.Map<SirloinUser, SirloinUserDto>(user);
+        var userDto = ObjectMapper.Map<SirloinUser, SirloinUserDto>(user);
+        return userDto;
     }
 
     public async Task<SirloinUserDto> GetAsync(Guid userId, CancellationToken cancellationToken = default)

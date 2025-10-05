@@ -77,6 +77,169 @@ namespace Sirloin.Migrations
                     b.ToTable("SirloinAccounts", (string)null);
                 });
 
+            modelBuilder.Entity("Sirloin.Arrangements.Arrangement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Brand")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("varchar(15)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid>("SirloinUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("StaffAccount")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("StaffName")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("StoreId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("StoreName")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreationTime")
+                        .IsDescending();
+
+                    b.HasIndex("SirloinUserId", "Brand", "StoreId");
+
+                    b.ToTable("SirloinArrangements", (string)null);
+                });
+
+            modelBuilder.Entity("Sirloin.Arrangements.BaseItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("ArrangementId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("From")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("varchar(5)");
+
+                    b.Property<bool>("IsShared")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("To")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("varchar(5)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArrangementId");
+
+                    b.ToTable("SirloinArrangementBaseItems", (string)null);
+                });
+
+            modelBuilder.Entity("Sirloin.Arrangements.MapItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("ArrangementId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("BaseItemId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsAutoAddByPost")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<float?>("PostOt")
+                        .HasColumnType("float");
+
+                    b.Property<float?>("PreOt")
+                        .HasColumnType("float");
+
+                    b.Property<bool>("SupportAutoAdd")
+                        .HasColumnType("tinyint(1)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BaseItemId");
+
+                    b.HasIndex("ArrangementId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("SirloinArrangementMapItems", (string)null);
+                });
+
+            modelBuilder.Entity("Sirloin.Arrangements.OffItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("ArrangementId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArrangementId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("SirloinArrangementOffItems", (string)null);
+                });
+
             modelBuilder.Entity("Sirloin.Sessions.SirloinSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -174,6 +337,50 @@ namespace Sirloin.Migrations
                         .IsUnique();
 
                     b.ToTable("SirloinUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Sirloin.Arrangements.BaseItem", b =>
+                {
+                    b.HasOne("Sirloin.Arrangements.Arrangement", null)
+                        .WithMany("BaseItems")
+                        .HasForeignKey("ArrangementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sirloin.Arrangements.MapItem", b =>
+                {
+                    b.HasOne("Sirloin.Arrangements.Arrangement", null)
+                        .WithMany("MapItems")
+                        .HasForeignKey("ArrangementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sirloin.Arrangements.BaseItem", "BaseItem")
+                        .WithMany()
+                        .HasForeignKey("BaseItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BaseItem");
+                });
+
+            modelBuilder.Entity("Sirloin.Arrangements.OffItem", b =>
+                {
+                    b.HasOne("Sirloin.Arrangements.Arrangement", null)
+                        .WithMany("OffItems")
+                        .HasForeignKey("ArrangementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sirloin.Arrangements.Arrangement", b =>
+                {
+                    b.Navigation("BaseItems");
+
+                    b.Navigation("MapItems");
+
+                    b.Navigation("OffItems");
                 });
 #pragma warning restore 612, 618
         }

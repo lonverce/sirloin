@@ -10,7 +10,7 @@ public interface ISessionAppService : IApplicationService
     Task<SirloinVerifyingSessionDto> CreateByAdminAsync(CreateSessionByAdminRequest request,
         CancellationToken cancellationToken = default);
     
-    Task<SirloinVerifyingSessionDto> CreateByEmailAsync(CreateSessionByEmailRequest request,
+    Task<SirloinVerifyingSessionDto> CreateByUserAsync(CreateSessionByUserRequest request,
         CancellationToken cancellationToken = default);
 
     Task<SirloinSessionVerifyResult> VerifyAsync(Guid sessionId, SessionVerifyRequest request,

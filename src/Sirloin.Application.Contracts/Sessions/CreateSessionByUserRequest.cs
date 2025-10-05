@@ -3,7 +3,7 @@ using Sirloin.Accounts;
 
 namespace Sirloin.Sessions;
 
-public class CreateSessionByEmailRequest
+public class CreateSessionByUserRequest
 {
     [EmailAddress]
     [MaxLength(SirloinAccountConst.MaxEmailLength)]

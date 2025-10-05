@@ -48,8 +48,8 @@ public class SessionAppService : SirloinAppService, ISessionAppService
         return ObjectMapper.Map<SirloinSession, SirloinVerifyingSessionDto>(session);
     }
 
-    public async Task<SirloinVerifyingSessionDto> CreateByEmailAsync(
-        CreateSessionByEmailRequest request, 
+    public async Task<SirloinVerifyingSessionDto> CreateByUserAsync(
+        CreateSessionByUserRequest request, 
         CancellationToken cancellationToken = default)
     {
         var account = await AccountRepository.FindByEmailAddressAsync(request.EmailAddress.ToLower(), cancellationToken);

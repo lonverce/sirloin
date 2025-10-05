@@ -18,14 +18,14 @@ public class AccountController(IAccountAppService appService) : SirloinControlle
         return await appService.GetAsync(id, cancellationToken);
     }
 
-    [HttpPut("{id}/disable")]
+    [HttpPost("{id}/disable")]
     public async Task<SirloinAccountDto> DisableAsync([FromRoute] Guid id,
         CancellationToken cancellationToken = default)
     {
         return await appService.DisableAsync(id, cancellationToken);
     }
 
-    [HttpPut("{id}/enable")]
+    [HttpPost("{id}/enable")]
     public async Task<SirloinAccountDto> EnableAsync([FromRoute] Guid id, CancellationToken cancellationToken = default)
     {
         return await appService.EnableAsync(id, cancellationToken);

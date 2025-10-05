@@ -22,17 +22,17 @@ public class SessionController(ISessionAppService sessionAppService) : SirloinCo
     }
     
     [AllowAnonymous]
-    [HttpPost("by-email")]
-    public async Task<SirloinVerifyingSessionDto> CreateByEmailAsync(
-        [FromBody]CreateSessionByEmailRequest request, 
+    [HttpPost("by-user")]
+    public async Task<SirloinVerifyingSessionDto> CreateByUserAsync(
+        [FromBody]CreateSessionByUserRequest request, 
         CancellationToken cancellationToken = default)
     {
-        var session = await sessionAppService.CreateByEmailAsync(request, cancellationToken);
+        var session = await sessionAppService.CreateByUserAsync(request, cancellationToken);
         return session;
     }
 
     [AllowAnonymous]
-    [HttpPut("{id}/verify")]
+    [HttpPost("{id}/verification")]
     public async Task<SirloinSessionVerifyResult> VerifyAsync(
         [FromRoute]Guid id,
         [FromBody]SessionVerifyRequest request,
