@@ -111,20 +111,10 @@ namespace Sirloin.Migrations
                     b.Property<Guid>("SirloinUserId")
                         .HasColumnType("char(36)");
 
-                    b.Property<string>("StaffAccount")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<string>("StaffName")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("varchar(10)");
-
                     b.Property<string>("StoreId")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("varchar(20)");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<string>("StoreName")
                         .IsRequired()
@@ -319,8 +309,8 @@ namespace Sirloin.Migrations
 
                     b.Property<string>("StaffAccount")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("varchar(8)");
+                        .HasMaxLength(9)
+                        .HasColumnType("varchar(9)");
 
                     b.HasKey("Id");
 

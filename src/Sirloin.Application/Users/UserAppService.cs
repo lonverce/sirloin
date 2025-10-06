@@ -1,11 +1,13 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using JetBrains.Annotations;
 using Sirloin.Accounts;
 using Volo.Abp;
 
 namespace Sirloin.Users;
 
+[UsedImplicitly]
 public class UserAppService : SirloinAppService, IUserAppService
 {
     public async Task<SirloinUserDto> CreateAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
@@ -34,7 +36,7 @@ public class UserAppService : SirloinAppService, IUserAppService
             throw new BusinessException(SirloinErrorCodes.UserDisplayNameInUsed);
         }
         
-        var staffAccountName = request.StaffAccount.Trim().ToUpper();
+        var staffAccountName = request.StaffAccount;
         exitedUser = await UserRepository.FindByStaffAccountAsync(staffAccountName, cancellationToken);
 
         if (exitedUser is not null)

@@ -1,6 +1,8 @@
 using System;
 using System.ComponentModel.DataAnnotations;
+using JetBrains.Annotations;
 using Sirloin.Users.Events;
+using Volo.Abp;
 using Volo.Abp.Auditing;
 using Volo.Abp.Domain.Entities;
 
@@ -25,16 +27,23 @@ public class SirloinUser : AggregateRoot<Guid>, IHasCreationTime
     /// <summary>
     /// 中智系统员工账号
     /// </summary>
-    [MaxLength(SirloinUserConst.MaxStaffAccountLength)]
+    [StringLength(SirloinUserConst.StaffAccountLength)]
     public string StaffAccount { get; private init; }
 
     public required DateTime CreationTime { get; init; }
 
     public SirloinUser(Guid id, string staffAccount) : base(id)
     {
+        if (!SirloinUserConst.StaffAccountRegex().IsMatch(staffAccount))
+        {
+            throw new BusinessException(SirloinErrorCodes.InvalidStaffAccount)
+                .WithData("StaffAccount", staffAccount);
+        }
+        
         StaffAccount = staffAccount;
         base.AddLocalEvent(new SirloinUserCreatedEvent(id, staffAccount));
     }
     
+    [UsedImplicitly]
     private SirloinUser(){}
 }

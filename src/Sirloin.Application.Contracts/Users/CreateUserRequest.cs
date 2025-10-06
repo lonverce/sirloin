@@ -14,7 +14,7 @@ public class CreateUserRequest
     [MaxLength(SirloinUserConst.MaxNameLength)]
     public required string UserDisplayName { get; set; }
     
-    [MaxLength(SirloinUserConst.MaxStaffAccountLength)]
+    [RegularExpression(SirloinUserConst.StaffAccountRegexPattern)]
     public required string StaffAccount { get; set; }
     
     public bool? Disabled { get; set; }

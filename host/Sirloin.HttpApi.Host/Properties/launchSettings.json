@@ -1,6 +1,6 @@
 {
   "profiles": {
-    "Sirloin.DemoApp": {
+    "Console": {
       "commandName": "Project",
       "launchBrowser": false,
       "applicationUrl": "http://localhost:44370",

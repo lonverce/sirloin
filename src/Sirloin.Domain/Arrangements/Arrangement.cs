@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using JetBrains.Annotations;
 using Sirloin.Core;
+using Sirloin.Users;
 using Volo.Abp.Auditing;
 using Volo.Abp.Domain.Entities;
 
@@ -19,22 +20,10 @@ public class Arrangement: AggregateRoot<Guid>, IHasCreationTime, IHasModificatio
     public required Guid SirloinUserId { get; init; }
     
     /// <summary>
-    /// 员工账号
-    /// </summary>
-    [MaxLength(SirloinArrangementConst.MaxStaffAccountLength)]
-    public required string StaffAccount { get; init; }
-
-    /// <summary>
-    /// 员工名称
-    /// </summary>
-    [MaxLength(SirloinArrangementConst.MaxStaffNameLength)]
-    public required string StaffName { get; set; }
-    
-    /// <summary>
     /// 门店Id
     /// </summary>
     [MaxLength(SirloinArrangementConst.MaxStoreIdLength)]
-    public required string StoreId { get; set; }
+    public required string StoreId { get; init; }
     
     /// <summary>
     /// 门店名称
@@ -46,7 +35,7 @@ public class Arrangement: AggregateRoot<Guid>, IHasCreationTime, IHasModificatio
     /// 品牌
     /// </summary>
     [MaxLength(SirloinArrangementConst.MaxBrandLength)]
-    public required string Brand { get; set; }
+    public required string Brand { get; init; }
     
     /// <summary>
     /// 基本班次
@@ -72,7 +61,7 @@ public class Arrangement: AggregateRoot<Guid>, IHasCreationTime, IHasModificatio
     
     public required DateTime CreationTime { get; init; }
     
-    public DateTime? LastModificationTime { get; set; }
+    public DateTime? LastModificationTime { get; [UsedImplicitly]set; }
 
     public Arrangement(Guid id) : base(id)
     {

@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel.DataAnnotations;
+using JetBrains.Annotations;
 using Sirloin.Accounts.Events;
 using Volo.Abp.Auditing;
 using Volo.Abp.Domain.Entities;
@@ -15,16 +16,16 @@ public class SirloinAccount : AggregateRoot<Guid>, IHasCreationTime
     /// 登录账号
     /// </summary>
     [MaxLength(SirloinAccountConst.MaxNameLength)]
-    public required string Name { get; set; }
+    public required string Name { get; init; }
     
     [MaxLength(SirloinAccountConst.PasswordMd5Length)]
-    public string? PasswordMd5 { get; set; }
+    public string? PasswordMd5 { get; private set; }
     
     /// <summary>
     /// 邮箱地址，用于登陆
     /// </summary>
     [MaxLength(SirloinAccountConst.MaxEmailLength)]
-    public required string EmailAddress { get; set; }
+    public required string EmailAddress { get; init; }
     
     /// <summary>
     /// 是否已禁用
@@ -41,6 +42,7 @@ public class SirloinAccount : AggregateRoot<Guid>, IHasCreationTime
         Disabled = true;
     }
     
+    [UsedImplicitly]
     private SirloinAccount(){}
 
     public void Disable()

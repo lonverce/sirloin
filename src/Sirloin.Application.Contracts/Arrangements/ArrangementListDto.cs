@@ -12,16 +12,6 @@ public class ArrangementListDto: EntityDto<Guid>
     public required Guid SirloinUserId { get; set; }
     
     /// <summary>
-    /// 员工账号
-    /// </summary>
-    public required string StaffAccount { get; set; }
-
-    /// <summary>
-    /// 员工名称
-    /// </summary>
-    public required string StaffName { get; set; }
-    
-    /// <summary>
     /// 门店Id
     /// </summary>
     public required string StoreId { get; set; }

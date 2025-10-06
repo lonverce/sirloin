@@ -49,11 +49,11 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
 
             if (arrangement is null)
             {
-                await CreateAsync(staffAccount, store, preArrangement, cancellationToken);    
+                await InternalCreateAsync(staffAccount, store, preArrangement, cancellationToken);    
             }
             else
             {
-                await UpdateAsync(arrangement, store, preArrangement, cancellationToken);
+                await InternalUpdateAsync(arrangement, store, preArrangement, cancellationToken);
             }
         }
     }
@@ -190,7 +190,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         return ObjectMapper.Map<Arrangement, ArrangementDto>(arrangement);
     }
 
-    private async Task CreateAsync(string staffAccount, LorealStoreDto store, PreArrangementResponse preArrangement,
+    private async Task InternalCreateAsync(string staffAccount, LorealStoreDto store, PreArrangementResponse preArrangement,
         CancellationToken cancellationToken = default)
     {
         var workShiftItems = preArrangement.WorkShift;
@@ -200,8 +200,6 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         var arrangement = new Arrangement(GuidGenerator.Create())
         {
             SirloinUserId = userId,
-            StaffAccount = staffAccount,
-            StaffName = preArrangement.StaffArrangements.First(dto => dto.StaffId == staffAccount).StaffName,
             StoreId = store.Id,
             StoreName = store.Name,
             Brand = store.Brand,
@@ -252,7 +250,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         await repository.InsertAsync(arrangement, false, cancellationToken);
     }
 
-    private async Task UpdateAsync(Arrangement description, 
+    private async Task InternalUpdateAsync(Arrangement description, 
         LorealStoreDto store, PreArrangementResponse preArrangement, CancellationToken token = default)
     {
         description.StoreName = store.Name;

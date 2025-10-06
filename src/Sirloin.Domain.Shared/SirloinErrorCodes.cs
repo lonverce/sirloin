@@ -43,4 +43,6 @@ public static class SirloinErrorCodes
     public const string AutoAddItemNameContainsAdd = "SE:AutoAddItemNameContainsAdd";
 
     public const string AutoAddItemSetOt = "SE:AutoAddItemSetOt";
+    
+    public const string InvalidStaffAccount = "SE:InvalidStaffAccount";
 }
