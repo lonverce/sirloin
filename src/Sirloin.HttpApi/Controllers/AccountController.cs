@@ -9,7 +9,7 @@ using Sirloin.Sessions;
 namespace Sirloin.Controllers;
 
 [Authorize(Roles = SirloinSessionConst.AdminRole)]
-[Route("api/accounts")]
+[Route("/admin-api/accounts")]
 public class AccountController(IAccountAppService appService) : SirloinController
 {
     [HttpGet("{id}")]

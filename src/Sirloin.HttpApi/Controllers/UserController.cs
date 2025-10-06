@@ -9,7 +9,7 @@ using Sirloin.Users;
 namespace Sirloin.Controllers;
 
 [Authorize(Roles = SirloinSessionConst.AdminRole)]
-[Route("api/users")]
+[Route("admin-api/users")]
 public class UserController(IUserAppService appService) : SirloinController
 {
     [HttpPost]

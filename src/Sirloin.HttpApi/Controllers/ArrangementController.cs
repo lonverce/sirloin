@@ -4,12 +4,13 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sirloin.Arrangements;
+using Sirloin.Sessions;
 using Volo.Abp.Application.Dtos;
 
 namespace Sirloin.Controllers;
 
-[Authorize]
-[Route("api/arrangements")]
+[Authorize(Roles = SirloinSessionConst.UserRole)]
+[Route("/user-api/arrangements")]
 public class ArrangementController(IArrangementAppService appService) : SirloinController
 {
     [HttpGet]
@@ -31,5 +32,11 @@ public class ArrangementController(IArrangementAppService appService) : SirloinC
         CancellationToken cancellationToken = default)
     {
         return await appService.UpdateAsync(id, request, cancellationToken);
+    }
+
+    [HttpPost("reload")]
+    public async Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        await appService.ReloadAsync(cancellationToken);
     }
 }

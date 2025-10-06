@@ -4,15 +4,13 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sirloin.Sessions;
-using Volo.Abp.Users;
 
 namespace Sirloin.Controllers;
 
-[Route("/api/sessions")]
 public class SessionController(ISessionAppService sessionAppService) : SirloinController
 {
     [AllowAnonymous]
-    [HttpPost("by-admin")]
+    [HttpPost("/admin-api/sessions")]
     public async Task<SirloinVerifyingSessionDto> CreateByAdminAsync(
         [FromBody]CreateSessionByAdminRequest request, 
         CancellationToken cancellationToken = default)
@@ -22,7 +20,7 @@ public class SessionController(ISessionAppService sessionAppService) : SirloinCo
     }
     
     [AllowAnonymous]
-    [HttpPost("by-user")]
+    [HttpPost("/user-api/sessions")]
     public async Task<SirloinVerifyingSessionDto> CreateByUserAsync(
         [FromBody]CreateSessionByUserRequest request, 
         CancellationToken cancellationToken = default)
@@ -32,7 +30,8 @@ public class SessionController(ISessionAppService sessionAppService) : SirloinCo
     }
 
     [AllowAnonymous]
-    [HttpPost("{id}/verification")]
+    [HttpPost("/user-api/sessions/{id}/verification")]
+    [HttpPost("/admin-api/sessions/{id}/verification")]
     public async Task<SirloinSessionVerifyResult> VerifyAsync(
         [FromRoute]Guid id,
         [FromBody]SessionVerifyRequest request,

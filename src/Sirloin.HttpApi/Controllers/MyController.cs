@@ -4,14 +4,12 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sirloin.Accounts;
-using Sirloin.Arrangements;
 using Sirloin.Sessions;
 using Sirloin.Users;
 using Volo.Abp.Users;
 
 namespace Sirloin.Controllers;
 
-[Route("/api/my")]
 public class MyController : SirloinController
 {
     protected Guid CurrentSirloinSessionId => Guid.Parse(CurrentUser.GetSessionId());
@@ -21,7 +19,8 @@ public class MyController : SirloinController
     protected Guid CurrentSirloinAccountId => CurrentUser.FindClaimValue<Guid>("account_id");
     
     [Authorize]
-    [HttpGet("session")]
+    [HttpGet("/user-api/my/session")]
+    [HttpGet("/admin-api/my/session")]
     public async Task<SirloinSessionDto> GetCurrentSessionAsync(
         [FromServices]ISessionAppService sessionAppService,
         CancellationToken cancellationToken = default)
@@ -30,7 +29,7 @@ public class MyController : SirloinController
     }
 
     [Authorize(Roles = SirloinSessionConst.UserRole)]
-    [HttpGet("user")]
+    [HttpGet("/user-api/my/user")]
     public async Task<SirloinUserDto> GetUserAsync(
         [FromServices]IUserAppService userAppService,
         CancellationToken cancellationToken = default
@@ -40,21 +39,12 @@ public class MyController : SirloinController
     }
     
     [Authorize(Roles = SirloinSessionConst.UserRole)]
-    [HttpGet("account")]
+    [HttpGet("/user-api/my/account")]
     public async Task<SirloinAccountDto> GetAccountAsync(
         [FromServices]IAccountAppService appService,
         CancellationToken cancellationToken = default
     )
     {
         return await appService.GetAsync(CurrentSirloinAccountId, cancellationToken);
-    }
-    
-    [Authorize(Roles = SirloinSessionConst.UserRole)]
-    [HttpPost("reload-arrangements")]
-    public async Task ReloadAsync(
-        [FromServices]IArrangementAppService appService,
-        CancellationToken cancellationToken = default)
-    {
-        await appService.ReloadAsync(cancellationToken);
     }
 }

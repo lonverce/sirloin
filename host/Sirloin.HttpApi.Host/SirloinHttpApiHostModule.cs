@@ -78,8 +78,22 @@ public class SirloinHttpApiHostModule : AbpModule
 
         context.Services.AddAbpSwaggerGen(options =>
         {
-            options.SwaggerDoc("v1", new OpenApiInfo { Title = "Sirloin API", Version = "v1" });
-            options.DocInclusionPredicate((docName, description) => true);
+            options.SwaggerDoc("user-api", new OpenApiInfo { Title = "User API", Version = "v1" });
+            options.SwaggerDoc("admin-api", new OpenApiInfo { Title = "Admin API", Version = "v1" });
+
+            options.DocInclusionPredicate((docName, description) => 
+            {
+                if (docName == "user-api" && description.RelativePath?.StartsWith("user-api") == true)
+                {
+                    return true;
+                }
+                else if(docName == "admin-api" && description.RelativePath?.StartsWith("admin-api") == true)
+                {
+                    return true;
+                }
+
+                return false;
+            });
             options.CustomSchemaIds(type => type.FullName);
             
             options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -230,10 +244,14 @@ public class SirloinHttpApiHostModule : AbpModule
             options.SetDefaultCulture("zh-Hans");
         });
         app.UseAuthorization();
-        app.UseSwagger();
+        app.UseSwagger(options =>
+        {
+            options.RouteTemplate = "swagger/{documentName}/swagger.json";
+        });
         app.UseAbpSwaggerUI(options =>
         {
-            options.SwaggerEndpoint("/swagger/v1/swagger.json", "Support APP API");
+            options.SwaggerEndpoint("/swagger/user-api/swagger.json", "User API v1");
+            options.SwaggerEndpoint("/swagger/admin-api/swagger.json", "Admin API v1");
         });
         app.UseAbpSerilogEnrichers();
         app.UseConfiguredEndpoints();
