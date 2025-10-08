@@ -80,7 +80,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         
         var now = Clock.Now;
         Logger.LogInformation("正在拉取员工门店配置");
-        var allArrangements = await repository.ToListAsync(cancellationToken);
+        var allArrangements = await AsyncExecuter.ToListAsync(await repository.WithDetailsAsync(), cancellationToken);
         var arrangementByStoreId = allArrangements
             .ToDictionary(a => a.StoreId, a => a);
         
