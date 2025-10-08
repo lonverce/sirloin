@@ -8,25 +8,25 @@ namespace Sirloin.Accounts;
 [UsedImplicitly]
 public class AccountAppService : SirloinAppService, IAccountAppService
 {
-    public async Task<SirloinAccountDto> GetAsync(Guid accountId, CancellationToken cancellationToken = default)
+    public async Task<AccountDto> GetAsync(Guid accountId, CancellationToken cancellationToken = default)
     {
         var account = await AccountRepository.GetAsync(accountId, true, cancellationToken);
-        return ObjectMapper.Map<SirloinAccount, SirloinAccountDto>(account);
+        return ObjectMapper.Map<SirloinAccount, AccountDto>(account);
     }
 
-    public async Task<SirloinAccountDto> DisableAsync(Guid accountId, CancellationToken cancellationToken = default)
+    public async Task<AccountDto> DisableAsync(Guid accountId, CancellationToken cancellationToken = default)
     {
         var account = await AccountRepository.GetAsync(accountId, true, cancellationToken);
         account.Disable();  
         await AccountRepository.UpdateAsync(account, false, cancellationToken);
-        return ObjectMapper.Map<SirloinAccount, SirloinAccountDto>(account);
+        return ObjectMapper.Map<SirloinAccount, AccountDto>(account);
     }
 
-    public async Task<SirloinAccountDto> EnableAsync(Guid accountId, CancellationToken cancellationToken = default)
+    public async Task<AccountDto> EnableAsync(Guid accountId, CancellationToken cancellationToken = default)
     {
         var account = await AccountRepository.GetAsync(accountId, true, cancellationToken);
         account.Enable();
         await AccountRepository.UpdateAsync(account, false, cancellationToken);
-        return ObjectMapper.Map<SirloinAccount, SirloinAccountDto>(account);
+        return ObjectMapper.Map<SirloinAccount, AccountDto>(account);
     }
 }

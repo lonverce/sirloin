@@ -10,10 +10,10 @@ public class SirloinApplicationAutoMapperProfile : Profile
 {
     public SirloinApplicationAutoMapperProfile()
     {
-        CreateMap<SirloinAccount, SirloinAccountDto>();
-        CreateMap<SirloinUser, SirloinUserDto>();
-        CreateMap<SirloinSession, SirloinSessionDto>();
-        CreateMap<SirloinSession, SirloinVerifyingSessionDto>();
+        CreateMap<SirloinAccount, AccountDto>();
+        CreateMap<SirloinUser, UserDto>();
+        CreateMap<SirloinSession, SessionDto>();
+        CreateMap<SirloinSession, VerifyingSessionDto>();
         
         CreateMap<Arrangement, ArrangementDto>();
         CreateMap<Arrangement, ArrangementListDto>();

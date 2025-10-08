@@ -1,10 +1,11 @@
 using System;
+using Sirloin.Sessions;
 using Volo.Abp.Application.Dtos;
 
-namespace Sirloin.Sessions;
+namespace Sirloin;
 
 [Serializable]
-public class SirloinVerifyingSessionDto: EntityDto<Guid>
+public class VerifyingSessionDto: EntityDto<Guid>
 {
     public SirloinSessionStatus Status { get; set; }
     

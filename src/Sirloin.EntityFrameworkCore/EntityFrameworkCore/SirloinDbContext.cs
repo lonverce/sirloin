@@ -61,8 +61,8 @@ public class SirloinDbContext : AbpDbContext<SirloinDbContext>, ISirloinDbContex
 
         var userId = currentUser.Id;
         Expression<Func<TEntity, bool>> isUserResourceFilter =
-            e => !IsUserResourceFilterEnabled || EF.Property<Guid>(e, "SirloinUserId") == userId;
-                
+            e => !IsUserResourceFilterEnabled || EF.Property<Guid>(e, nameof(IIsSirloinUserResource.SirloinUserId)) == userId;
+        
         expression = expression == null 
             ? isUserResourceFilter 
             : QueryFilterExpressionHelper.CombineExpressions(expression, isUserResourceFilter);

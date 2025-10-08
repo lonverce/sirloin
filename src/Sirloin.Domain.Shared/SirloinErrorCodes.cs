@@ -45,4 +45,6 @@ public static class SirloinErrorCodes
     public const string AutoAddItemSetOt = "SE:AutoAddItemSetOt";
     
     public const string InvalidStaffAccount = "SE:InvalidStaffAccount";
+    
+    public const string DoNotDeleteActivatedArrangement = "SE:DoNotDeleteActivatedArrangement";
 }

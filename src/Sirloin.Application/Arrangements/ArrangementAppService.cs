@@ -4,9 +4,12 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using Microsoft.Extensions.Logging;
+using Sirloin.Core;
 using Sirloin.Loreals;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Users;
 using Volo.Abp.Validation;
 
@@ -20,8 +23,17 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
     {
         var q = await repository.GetQueryableAsync();
 
+        if (request.Disabled.HasValue)
+        {
+            q = q.Where(a => a.Disabled == request.Disabled.Value);
+        }
+        
         var total = await AsyncExecuter.LongCountAsync(q, cancellationToken);
-        q = q.Skip(request.SkipCount).Take(request.MaxResultCount);
+        
+        q = q.OrderByDescending(x => x.CreationTime)
+            .Skip(request.SkipCount)
+            .Take(request.MaxResultCount);
+        
         var items = await AsyncExecuter.ToListAsync(q, cancellationToken);
         var itemsDto = ObjectMapper.Map<List<Arrangement>, List<ArrangementListDto>>(items);
 
@@ -34,27 +46,86 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         return ObjectMapper.Map<Arrangement, ArrangementDto>(arrangement);
     }
 
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var arrangement = await repository.FindAsync(id, true, cancellationToken);
+        if (arrangement is null)
+        {
+            return;
+        }
+        
+        if (!arrangement.Disabled)
+        {
+            throw new BusinessException(SirloinErrorCodes.DoNotDeleteActivatedArrangement);
+        }
+        
+        await repository.DeleteAsync(arrangement, false, cancellationToken);
+    }
+
     public async Task ReloadAsync(CancellationToken cancellationToken)
     {
+        if (!DataFilter.IsEnabled<IIsSirloinUserResource>())
+        {
+            throw new InvalidOperationException("IIsSirloinUserResource is not enabled");
+        }
+        
         var userId = CurrentUser.GetId();
         var user = await UserRepository.GetAsync(userId, true, cancellationToken);
         var staffAccount = user.StaffAccount;
-
+        using var logScope = Logger.BeginScope(new Dictionary<string, object>()
+        {
+            ["UserId"] = user.Id,
+            ["StaffAccount"] = staffAccount,
+        });
+        
         var now = Clock.Now;
-
+        Logger.LogInformation("正在拉取员工门店配置");
+        var allArrangements = await repository.ToListAsync(cancellationToken);
+        var arrangementByStoreId = allArrangements
+            .ToDictionary(a => a.StoreId, a => a);
+        
+        var currentStores = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        
         await foreach (var (store, preArrangement) in LorealHelper.GetBasicAsync(staffAccount, now, cancellationToken))
         {
-            var arrangement = await repository.FindAsync(x => x.SirloinUserId == userId && x.StoreId == store.Id && x.Brand == store.Brand,
-                true, cancellationToken);
-
-            if (arrangement is null)
+            using var innerScope = Logger.BeginScope(new Dictionary<string, object>()
             {
-                await InternalCreateAsync(staffAccount, store, preArrangement, cancellationToken);    
+                ["StoreId"] = store.Id,
+                ["StoreName"] = store.Name,
+                ["Brand"] = store.Brand,
+            });
+            
+            var staffName = preArrangement.StaffArrangements
+                .Where(staff => staff.StaffId == staffAccount)
+                .Select(staff => staff.StaffName)
+                .FirstOrDefault(user.DisplayName);
+            
+            if (!arrangementByStoreId.TryGetValue(store.Id, out var arrangement))
+            {
+                Logger.LogInformation("{StaffName}正在创建门店配置({Brand}-{StoreName})", staffName, store.Brand, store.Name);
+                arrangement = await InternalCreateAsync(store, preArrangement, cancellationToken);
+                arrangementByStoreId[store.Id] = arrangement;
             }
             else
             {
+                Logger.LogInformation("{StaffName}正在更新配置({Brand}-{StoreName})", staffName, store.Brand, store.Name);
                 await InternalUpdateAsync(arrangement, store, preArrangement, cancellationToken);
             }
+            
+            currentStores.Add(store.Id);
+        }
+
+        var disabledArrangements = allArrangements.Where(a => !currentStores.Contains(a.StoreId)).ToList();
+        if (disabledArrangements.Count > 0)
+        {
+            foreach (var arrangement in disabledArrangements)
+            {
+                arrangement.Disabled = true;
+                Logger.LogInformation("{StaffName}正在禁用配置({Brand}-{StoreName})", user.DisplayName,
+                    arrangement.Brand, arrangement.StoreName);
+            }
+            
+            await repository.UpdateManyAsync(disabledArrangements, true, cancellationToken);
         }
     }
 
@@ -190,7 +261,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         return ObjectMapper.Map<Arrangement, ArrangementDto>(arrangement);
     }
 
-    private async Task InternalCreateAsync(string staffAccount, LorealStoreDto store, PreArrangementResponse preArrangement,
+    private async Task<Arrangement> InternalCreateAsync(LorealStoreDto store, PreArrangementResponse preArrangement,
         CancellationToken cancellationToken = default)
     {
         var workShiftItems = preArrangement.WorkShift;
@@ -247,7 +318,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
             arrangement.MapItems.Add(mapItem);
         }
 
-        await repository.InsertAsync(arrangement, false, cancellationToken);
+        return await repository.InsertAsync(arrangement, true, cancellationToken);
     }
 
     private async Task InternalUpdateAsync(Arrangement description, 
@@ -289,7 +360,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         var deletingBaseItems = existedBaseItemDic.Values.Select(item => item.Id).ToHashSet();
         description.BaseItems.RemoveAll(baseItem => deletingBaseItems.Contains(baseItem.Id));
         description.MapItems.RemoveAll(mapItem => deletingBaseItems.Contains(mapItem.BaseItemId));
-        
-        await repository.UpdateAsync(description, false, token);
+        description.Disabled = false;
+        await repository.UpdateAsync(description, true, token);
     }
 }

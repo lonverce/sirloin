@@ -3,6 +3,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Options;
+using Sirloin.Accounts;
+using Sirloin.Users;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 
@@ -17,7 +19,7 @@ public class SessionAppService : SirloinAppService, ISessionAppService
     
     protected virtual ISessionJwtBuilder SessionJwtBuilder => LazyServiceProvider.LazyGetRequiredService<ISessionJwtBuilder>();
     
-    public async Task<SirloinVerifyingSessionDto> CreateByAdminAsync(
+    public async Task<VerifyingSessionDto> CreateByAdminAsync(
         CreateSessionByAdminRequest request, 
         CancellationToken cancellationToken = default)
     {
@@ -45,10 +47,10 @@ public class SessionAppService : SirloinAppService, ISessionAppService
         
         session.UseEmailVerification(verifyCode, options.EmailAddress);
         await SessionRepository.InsertAsync(session, false, cancellationToken);
-        return ObjectMapper.Map<SirloinSession, SirloinVerifyingSessionDto>(session);
+        return ObjectMapper.Map<SirloinSession, VerifyingSessionDto>(session);
     }
 
-    public async Task<SirloinVerifyingSessionDto> CreateByUserAsync(
+    public async Task<VerifyingSessionDto> CreateByUserAsync(
         CreateSessionByUserRequest request, 
         CancellationToken cancellationToken = default)
     {
@@ -75,10 +77,10 @@ public class SessionAppService : SirloinAppService, ISessionAppService
         
         session.UseEmailVerification(verifyCode, account.EmailAddress);
         await SessionRepository.InsertAsync(session, false, cancellationToken);
-        return ObjectMapper.Map<SirloinSession, SirloinVerifyingSessionDto>(session);
+        return ObjectMapper.Map<SirloinSession, VerifyingSessionDto>(session);
     }
 
-    public async Task<SirloinSessionVerifyResult> VerifyAsync(Guid sessionId, SessionVerifyRequest request, CancellationToken cancellationToken = default)
+    public async Task<SessionVerifyResult> VerifyAsync(Guid sessionId, SessionVerifyRequest request, CancellationToken cancellationToken = default)
     {
         var session = await SessionRepository.FindAsync(sessionId, true, cancellationToken);
         
@@ -88,11 +90,11 @@ public class SessionAppService : SirloinAppService, ISessionAppService
         }
 
         var role = session.GetRole();
-        SirloinSessionVerifyResult result;
+        SessionVerifyResult result;
         
         if (!session.Verify(request.VerifyCode, Clock.Now, out var allowRetryCount))
         {
-            result = new SirloinSessionVerifyFailedResult
+            result = new SessionVerifyFailedResult
             {
                 ExpiresAt = session.ExpirationTime,
                 AllowRetryCount = allowRetryCount.Value,
@@ -101,6 +103,8 @@ public class SessionAppService : SirloinAppService, ISessionAppService
         else
         {
             string jwtToken;
+            AccountDto accountDto;
+            UserDto userDto;
             
             switch (role)
             {
@@ -119,19 +123,36 @@ public class SessionAppService : SirloinAppService, ISessionAppService
                     }
                 
                     jwtToken = SessionJwtBuilder.CreateJwtForUser(session, user);
+                    userDto = ObjectMapper.Map<SirloinUser, UserDto>(user);
+                    accountDto = ObjectMapper.Map<SirloinAccount, AccountDto>(account);
                     break;
                 }
                 case SirloinSessionConst.AdminRole:
                     jwtToken = SessionJwtBuilder.CreateJwtForAdmin(session);
+                    userDto = new UserDto
+                    {
+                        DisplayName = "管理员",
+                        Id = session.SirloinAccountId,
+                        StaffAccount = string.Empty
+                    };
+                    accountDto = new AccountDto
+                    {
+                        Name = "admin",
+                        Id = session.SirloinAccountId,
+                        EmailAddress = "admin@sirloin.com"
+                    };
                     break;
                 default:
                     throw new BusinessException(SirloinErrorCodes.InvalidSession, details:"Unknown role: " + role);
             }
             
-            result = new SirloinSessionVerifySuccessResult
+            result = new SessionVerifySuccessResult
             {
                 ExpiresAt = session.ExpirationTime,
+                Session = ObjectMapper.Map<SirloinSession, SessionDto>(session),
                 Token = jwtToken,
+                User = userDto,
+                Account = accountDto
             };
         }
         
@@ -139,9 +160,9 @@ public class SessionAppService : SirloinAppService, ISessionAppService
         return result;
     }
 
-    public async Task<SirloinSessionDto> GetAsync(Guid sessionId, CancellationToken cancellationToken = default)
+    public async Task<SessionDto> GetAsync(Guid sessionId, CancellationToken cancellationToken = default)
     {
         var session = await SessionRepository.GetAsync(sessionId, true, cancellationToken);
-        return ObjectMapper.Map<SirloinSession, SirloinSessionDto>(session);
+        return ObjectMapper.Map<SirloinSession, SessionDto>(session);
     }
 }

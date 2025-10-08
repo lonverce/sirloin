@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Sirloin.Accounts;
 
-namespace Sirloin.Sessions;
+namespace Sirloin;
 
 public class CreateSessionByUserRequest
 {

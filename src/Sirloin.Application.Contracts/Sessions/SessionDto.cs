@@ -1,10 +1,11 @@
 using System;
+using Sirloin.Sessions;
 using Volo.Abp.Application.Dtos;
 
-namespace Sirloin.Sessions;
+namespace Sirloin;
 
 [Serializable]
-public class SirloinSessionDto : EntityDto<Guid>
+public class SessionDto : EntityDto<Guid>
 {
     public required string Role { get; set; }
     

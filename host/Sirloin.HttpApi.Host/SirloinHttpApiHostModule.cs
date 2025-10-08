@@ -1,7 +1,9 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Security.Cryptography;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors;
@@ -78,6 +80,28 @@ public class SirloinHttpApiHostModule : AbpModule
 
         context.Services.AddAbpSwaggerGen(options =>
         {
+            options.UseAllOfForInheritance();
+            options.UseOneOfForPolymorphism();
+            
+            options.SelectDiscriminatorNameUsing(type =>
+            {
+                var baseType = JsonPolymorphicHelper.GetBaseType(type, out var attr);
+                if (baseType != null)
+                {
+                    return attr!.TypeDiscriminatorPropertyName ?? "$type";
+                }
+
+                return null;
+            });
+
+            options.SelectDiscriminatorValueUsing(type =>
+            {
+                var baseType = JsonPolymorphicHelper.GetBaseType(type, out _);
+                return baseType?.GetCustomAttributes<JsonDerivedTypeAttribute>(false)
+                    .FirstOrDefault(attr => attr.DerivedType == type)
+                    ?.TypeDiscriminator?.ToString();
+            });
+            
             options.SwaggerDoc("user-api", new OpenApiInfo { Title = "User API", Version = "v1" });
             options.SwaggerDoc("admin-api", new OpenApiInfo { Title = "Admin API", Version = "v1" });
 

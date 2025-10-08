@@ -1,4 +1,4 @@
-namespace Sirloin.Sessions;
+namespace Sirloin;
 
 public class SessionVerifyRequest
 {

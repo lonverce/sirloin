@@ -1,7 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Sirloin.Accounts;
+using Sirloin.Users;
 
-namespace Sirloin.Users;
+namespace Sirloin;
 
 public class CreateUserRequest
 {

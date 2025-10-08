@@ -10,7 +10,7 @@ namespace Sirloin.Users;
 [UsedImplicitly]
 public class UserAppService : SirloinAppService, IUserAppService
 {
-    public async Task<SirloinUserDto> CreateAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
+    public async Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
     {
         var email = request.EmailAddress.ToLower().Trim();
         var existedAccount = await AccountRepository.FindByEmailAddressAsync(email, cancellationToken);
@@ -62,13 +62,13 @@ public class UserAppService : SirloinAppService, IUserAppService
         account.Enable();
         await AccountRepository.InsertAsync(account, false, cancellationToken);
         await UserRepository.InsertAsync(user, false, cancellationToken);
-        var userDto = ObjectMapper.Map<SirloinUser, SirloinUserDto>(user);
+        var userDto = ObjectMapper.Map<SirloinUser, UserDto>(user);
         return userDto;
     }
 
-    public async Task<SirloinUserDto> GetAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<UserDto> GetAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var user = await UserRepository.GetAsync(userId, true, cancellationToken);
-        return ObjectMapper.Map<SirloinUser, SirloinUserDto>(user);
+        return ObjectMapper.Map<SirloinUser, UserDto>(user);
     }
 }

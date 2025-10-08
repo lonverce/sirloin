@@ -13,20 +13,20 @@ namespace Sirloin.Controllers;
 public class AccountController(IAccountAppService appService) : SirloinController
 {
     [HttpGet("{id}")]
-    public async Task<SirloinAccountDto> GetAsync([FromRoute]Guid id, CancellationToken cancellationToken = default)
+    public async Task<AccountDto> GetAsync([FromRoute]Guid id, CancellationToken cancellationToken = default)
     {
         return await appService.GetAsync(id, cancellationToken);
     }
 
     [HttpPost("{id}/disable")]
-    public async Task<SirloinAccountDto> DisableAsync([FromRoute] Guid id,
+    public async Task<AccountDto> DisableAsync([FromRoute] Guid id,
         CancellationToken cancellationToken = default)
     {
         return await appService.DisableAsync(id, cancellationToken);
     }
 
     [HttpPost("{id}/enable")]
-    public async Task<SirloinAccountDto> EnableAsync([FromRoute] Guid id, CancellationToken cancellationToken = default)
+    public async Task<AccountDto> EnableAsync([FromRoute] Guid id, CancellationToken cancellationToken = default)
     {
         return await appService.EnableAsync(id, cancellationToken);
     }

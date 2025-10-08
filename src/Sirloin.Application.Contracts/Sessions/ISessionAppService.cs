@@ -3,18 +3,18 @@ using System.Threading;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Services;
 
-namespace Sirloin.Sessions;
+namespace Sirloin;
 
 public interface ISessionAppService : IApplicationService
 {
-    Task<SirloinVerifyingSessionDto> CreateByAdminAsync(CreateSessionByAdminRequest request,
+    Task<VerifyingSessionDto> CreateByAdminAsync(CreateSessionByAdminRequest request,
         CancellationToken cancellationToken = default);
     
-    Task<SirloinVerifyingSessionDto> CreateByUserAsync(CreateSessionByUserRequest request,
+    Task<VerifyingSessionDto> CreateByUserAsync(CreateSessionByUserRequest request,
         CancellationToken cancellationToken = default);
 
-    Task<SirloinSessionVerifyResult> VerifyAsync(Guid sessionId, SessionVerifyRequest request,
+    Task<SessionVerifyResult> VerifyAsync(Guid sessionId, SessionVerifyRequest request,
         CancellationToken cancellationToken = default);
     
-    Task<SirloinSessionDto> GetAsync(Guid sessionId, CancellationToken cancellationToken = default);
+    Task<SessionDto> GetAsync(Guid sessionId, CancellationToken cancellationToken = default);
 }

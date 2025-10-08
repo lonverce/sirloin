@@ -1,9 +1,9 @@
 using System;
 using Volo.Abp.Application.Dtos;
 
-namespace Sirloin.Users;
+namespace Sirloin;
 
-public class SirloinUserDto : EntityDto<Guid>
+public class UserDto : EntityDto<Guid>
 {
     /// <summary>
     /// 账户Id

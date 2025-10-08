@@ -99,6 +99,9 @@ namespace Sirloin.Migrations
                         .HasColumnType("datetime(6)")
                         .HasColumnName("CreationTime");
 
+                    b.Property<bool>("Disabled")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("ExtraProperties")
                         .IsRequired()
                         .HasColumnType("longtext")
@@ -126,7 +129,12 @@ namespace Sirloin.Migrations
                     b.HasIndex("CreationTime")
                         .IsDescending();
 
-                    b.HasIndex("SirloinUserId", "Brand", "StoreId");
+                    b.HasIndex("Disabled");
+
+                    b.HasIndex("SirloinUserId");
+
+                    b.HasIndex("SirloinUserId", "StoreId")
+                        .IsUnique();
 
                     b.ToTable("SirloinArrangements", (string)null);
                 });

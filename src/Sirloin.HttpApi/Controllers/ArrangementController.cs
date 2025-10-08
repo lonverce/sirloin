@@ -33,6 +33,12 @@ public class ArrangementController(IArrangementAppService appService) : SirloinC
     {
         return await appService.UpdateAsync(id, request, cancellationToken);
     }
+    
+    [HttpDelete("{id:guid}")]
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await appService.DeleteAsync(id, cancellationToken);
+    }
 
     [HttpPost("reload")]
     public async Task ReloadAsync(CancellationToken cancellationToken = default)

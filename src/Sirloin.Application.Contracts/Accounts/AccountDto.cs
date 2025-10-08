@@ -1,9 +1,9 @@
 using System;
 using Volo.Abp.Application.Dtos;
 
-namespace Sirloin.Accounts;
+namespace Sirloin;
 
-public class SirloinAccountDto : EntityDto<Guid>
+public class AccountDto : EntityDto<Guid>
 {
     public required string Name { get; set; }
     

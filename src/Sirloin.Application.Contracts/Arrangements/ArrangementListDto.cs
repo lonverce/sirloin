@@ -1,7 +1,7 @@
 using System;
 using Volo.Abp.Application.Dtos;
 
-namespace Sirloin.Arrangements;
+namespace Sirloin;
 
 [Serializable]
 public class ArrangementListDto: EntityDto<Guid>
@@ -25,6 +25,11 @@ public class ArrangementListDto: EntityDto<Guid>
     /// 品牌
     /// </summary>
     public required string Brand { get; set; }
+    
+    /// <summary>
+    /// 是否已禁用
+    /// </summary>
+    public bool Disabled { get; set; }
     
     public required DateTime CreationTime { get; set; }
     

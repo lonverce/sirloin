@@ -62,6 +62,8 @@ public class Arrangement: AggregateRoot<Guid>, IHasCreationTime, IHasModificatio
     public required DateTime CreationTime { get; init; }
     
     public DateTime? LastModificationTime { get; [UsedImplicitly]set; }
+    
+    public bool Disabled { get; set; }
 
     public Arrangement(Guid id) : base(id)
     {

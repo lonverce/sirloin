@@ -13,13 +13,13 @@ namespace Sirloin.Controllers;
 public class UserController(IUserAppService appService) : SirloinController
 {
     [HttpPost]
-    public async Task<SirloinUserDto> CreateAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
+    public async Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
     {
         return await appService.CreateAsync(request, cancellationToken);
     }
 
     [HttpGet("{id}")]
-    public async Task<SirloinUserDto> GetAsync([FromRoute]Guid id, CancellationToken cancellationToken = default)
+    public async Task<UserDto> GetAsync([FromRoute]Guid id, CancellationToken cancellationToken = default)
     {
         return await appService.GetAsync(id, cancellationToken);
     }

@@ -11,7 +11,7 @@ public class SessionController(ISessionAppService sessionAppService) : SirloinCo
 {
     [AllowAnonymous]
     [HttpPost("/admin-api/sessions")]
-    public async Task<SirloinVerifyingSessionDto> CreateByAdminAsync(
+    public async Task<VerifyingSessionDto> CreateByAdminAsync(
         [FromBody]CreateSessionByAdminRequest request, 
         CancellationToken cancellationToken = default)
     {
@@ -21,7 +21,7 @@ public class SessionController(ISessionAppService sessionAppService) : SirloinCo
     
     [AllowAnonymous]
     [HttpPost("/user-api/sessions")]
-    public async Task<SirloinVerifyingSessionDto> CreateByUserAsync(
+    public async Task<VerifyingSessionDto> CreateByUserAsync(
         [FromBody]CreateSessionByUserRequest request, 
         CancellationToken cancellationToken = default)
     {
@@ -32,7 +32,7 @@ public class SessionController(ISessionAppService sessionAppService) : SirloinCo
     [AllowAnonymous]
     [HttpPost("/user-api/sessions/{id}/verification")]
     [HttpPost("/admin-api/sessions/{id}/verification")]
-    public async Task<SirloinSessionVerifyResult> VerifyAsync(
+    public async Task<SessionVerifyResult> VerifyAsync(
         [FromRoute]Guid id,
         [FromBody]SessionVerifyRequest request,
         CancellationToken cancellationToken = default)

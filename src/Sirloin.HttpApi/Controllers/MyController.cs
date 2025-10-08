@@ -21,7 +21,7 @@ public class MyController : SirloinController
     [Authorize]
     [HttpGet("/user-api/my/session")]
     [HttpGet("/admin-api/my/session")]
-    public async Task<SirloinSessionDto> GetCurrentSessionAsync(
+    public async Task<SessionDto> GetCurrentSessionAsync(
         [FromServices]ISessionAppService sessionAppService,
         CancellationToken cancellationToken = default)
     {
@@ -30,7 +30,7 @@ public class MyController : SirloinController
 
     [Authorize(Roles = SirloinSessionConst.UserRole)]
     [HttpGet("/user-api/my/user")]
-    public async Task<SirloinUserDto> GetUserAsync(
+    public async Task<UserDto> GetUserAsync(
         [FromServices]IUserAppService userAppService,
         CancellationToken cancellationToken = default
         )
@@ -40,7 +40,7 @@ public class MyController : SirloinController
     
     [Authorize(Roles = SirloinSessionConst.UserRole)]
     [HttpGet("/user-api/my/account")]
-    public async Task<SirloinAccountDto> GetAccountAsync(
+    public async Task<AccountDto> GetAccountAsync(
         [FromServices]IAccountAppService appService,
         CancellationToken cancellationToken = default
     )

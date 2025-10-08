@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Volo.Abp.Application.Dtos;
 
-namespace Sirloin.Arrangements;
+namespace Sirloin;
 
 public interface IArrangementAppService
 {
@@ -15,5 +15,7 @@ public interface IArrangementAppService
     
     Task ReloadAsync(CancellationToken cancellationToken = default);
     
-    Task<ArrangementDto> UpdateAsync(Guid id, UpdateArrangementRequest request, CancellationToken cancellationToken = default); 
+    Task<ArrangementDto> UpdateAsync(Guid id, UpdateArrangementRequest request, CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }

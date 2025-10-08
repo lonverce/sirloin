@@ -64,13 +64,16 @@ public static class SirloinDbContextModelCreatingExtensions
             b.HasMany(q => q.OffItems)
                 .WithOne()
                 .HasForeignKey(q => q.ArrangementId);
+
+            b.HasIndex(q => q.Disabled);
+            
+            b.HasIndex(q => q.SirloinUserId);
             
             b.HasIndex(q => new
             {
                 q.SirloinUserId,
-                q.Brand,
                 q.StoreId
-            });
+            }).IsUnique();
             
             b.HasIndex(q => q.CreationTime).IsDescending();
         });
