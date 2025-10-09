@@ -53,11 +53,10 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
             return;
         }
         
-        if (!arrangement.Disabled)
-        {
-            throw new BusinessException(SirloinErrorCodes.DoNotDeleteActivatedArrangement);
-        }
-        
+        // if (!arrangement.Disabled)
+        // {
+        //     throw new BusinessException(SirloinErrorCodes.DoNotDeleteActivatedArrangement);
+        // }
         await repository.DeleteAsync(arrangement, false, cancellationToken);
     }
 
@@ -158,12 +157,8 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
                             throw new BusinessException(SirloinErrorCodes.AutoAddItemNameContainsAdd)
                                 .WithData("Name", createMapItemDto.Name);
                         }
-            
-                        if (createMapItemDto.PostOt != null || createMapItemDto.PreOt != null)
-                        {
-                            throw new BusinessException(SirloinErrorCodes.AutoAddItemSetOt)
-                                .WithData("Name", createMapItemDto.Name);
-                        }
+
+                        createMapItemDto.PostOt = createMapItemDto.PreOt = null;
                     }
                     
                     arrangement.MapItems.Add(new MapItem(GuidGenerator.Create())
@@ -173,7 +168,9 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
                         BaseItemId = createMapItemDto.BaseItemId,
                         BaseItem = baseItem,
                         IsAutoAddByPost = createMapItemDto.IsAutoAddByPost,
-                        SupportAutoAdd = createMapItemDto.SupportAutoAdd
+                        SupportAutoAdd = createMapItemDto.SupportAutoAdd,
+                        PostOt = createMapItemDto.PostOt,
+                        PreOt = createMapItemDto.PreOt,
                     });
                     break;
                 }
@@ -205,16 +202,19 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
                             throw new BusinessException(SirloinErrorCodes.AutoAddItemNameContainsAdd)
                                 .WithData("Name", mapItem.Name);
                         }
-            
-                        if (updateMapItemDto.PostOt != null || updateMapItemDto.PreOt != null)
-                        {
-                            throw new BusinessException(SirloinErrorCodes.AutoAddItemSetOt)
-                                .WithData("Name", mapItem.Name);
-                        }
+
+                        mapItem.SupportAutoAdd = true;
+                        mapItem.IsAutoAddByPost = updateMapItemDto.IsAutoAddByPost;
+                        mapItem.PostOt = mapItem.PreOt = null;
+                    }
+                    else
+                    {
+                        mapItem.SupportAutoAdd = false;
+                        mapItem.IsAutoAddByPost = false;
+                        mapItem.PostOt = updateMapItemDto.PostOt;
+                        mapItem.PreOt = updateMapItemDto.PreOt;
                     }
                     
-                    mapItem.IsAutoAddByPost = updateMapItemDto.IsAutoAddByPost;
-                    mapItem.SupportAutoAdd = updateMapItemDto.SupportAutoAdd;
                     break;
                 }
                 case DeleteMapItemDto deleteMapItemDto:
