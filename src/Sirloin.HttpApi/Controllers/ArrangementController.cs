@@ -3,7 +3,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Sirloin.Arrangements;
 using Sirloin.Sessions;
 using Volo.Abp.Application.Dtos;
 

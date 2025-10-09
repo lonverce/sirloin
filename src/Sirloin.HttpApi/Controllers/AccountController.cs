@@ -3,7 +3,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Sirloin.Accounts;
 using Sirloin.Sessions;
 
 namespace Sirloin.Controllers;
