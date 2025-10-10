@@ -17,6 +17,8 @@ public class SessionAppService : SirloinAppService, ISessionAppService
 
     protected virtual AdminSessionOptions AdminSessionOptions => LazyServiceProvider.LazyGetRequiredService<IOptions<AdminSessionOptions>>().Value;
     
+    protected virtual SessionOptions SessionOptions => LazyServiceProvider.LazyGetRequiredService<IOptions<SessionOptions>>().Value;
+    
     protected virtual ISessionJwtBuilder SessionJwtBuilder => LazyServiceProvider.LazyGetRequiredService<ISessionJwtBuilder>();
     
     public async Task<VerifyingSessionDto> CreateByAdminAsync(
@@ -45,7 +47,7 @@ public class SessionAppService : SirloinAppService, ISessionAppService
             CreationTime = now
         };
         
-        session.UseEmailVerification(verifyCode, options.EmailAddress);
+        session.UseEmailVerification(verifyCode, options.EmailAddress, SessionOptions.VerificationExpirationInMinutes);
         await SessionRepository.InsertAsync(session, false, cancellationToken);
         return ObjectMapper.Map<SirloinSession, VerifyingSessionDto>(session);
     }
@@ -75,7 +77,7 @@ public class SessionAppService : SirloinAppService, ISessionAppService
             CreationTime = now
         };
         
-        session.UseEmailVerification(verifyCode, account.EmailAddress);
+        session.UseEmailVerification(verifyCode, account.EmailAddress, SessionOptions.VerificationExpirationInMinutes);
         await SessionRepository.InsertAsync(session, false, cancellationToken);
         return ObjectMapper.Map<SirloinSession, VerifyingSessionDto>(session);
     }
@@ -91,8 +93,11 @@ public class SessionAppService : SirloinAppService, ISessionAppService
 
         var role = session.GetRole();
         SessionVerifyResult result;
-        
-        if (!session.Verify(request.VerifyCode, Clock.Now, out var allowRetryCount))
+        var options = SessionOptions;
+        if (!session.Verify(request.VerifyCode, 
+                Clock.Now,options.MaxRetryCount, 
+                options.SessionExpirationInMinutes,
+                out var allowRetryCount))
         {
             result = new SessionVerifyFailedResult
             {

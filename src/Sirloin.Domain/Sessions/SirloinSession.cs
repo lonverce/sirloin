@@ -39,7 +39,7 @@ public class SirloinSession : AggregateRoot<Guid>, IHasCreationTime
         return this.GetProperty<string>("Role")!;
     }
 
-    public void UseEmailVerification(string code, string emailAddress)
+    public void UseEmailVerification(string code, string emailAddress, int validIntervalMinutes)
     {
         if (Status != SirloinSessionStatus.Invalid || CreateType != SirloinSessionCreateType.Unknown)
         {
@@ -51,13 +51,15 @@ public class SirloinSession : AggregateRoot<Guid>, IHasCreationTime
         this.SetProperty("EmailAddress", emailAddress);
         this.SetProperty("VerifyCode", code);
         
-        const int validInternalMinutes = SirloinSessionConst.ValidIntervalMinutes;
-        ExpirationTime = CreationTime.AddMinutes(validInternalMinutes);
+        ExpirationTime = CreationTime.AddMinutes(validIntervalMinutes);
         
-        AddLocalEvent(new SirloinSessionVerifyingByEmailEvent(Id, emailAddress, code, validInternalMinutes));
+        AddLocalEvent(new SirloinSessionVerifyingByEmailEvent(Id, emailAddress, code, validIntervalMinutes));
     }
 
-    public bool Verify(string code, DateTime verifyTime, [NotNullWhen(false)] out int? allowRetryCount)
+    public bool Verify(string code, DateTime verifyTime, 
+        int maxRetryCount,
+        int expirationInMinutes,
+        [NotNullWhen(false)] out int? allowRetryCount)
     {
         if (CreateType != SirloinSessionCreateType.EmailVerification )
         {
@@ -86,7 +88,7 @@ public class SirloinSession : AggregateRoot<Guid>, IHasCreationTime
         }
         
         var retryCount = this.GetProperty("VerifyCodeRetry", 0);
-        if (retryCount >= SirloinSessionConst.MaxRetryCount)
+        if (retryCount >= maxRetryCount)
         {
             throw new BusinessException(SirloinErrorCodes.MaxRetryCountExceeded);
         }
@@ -95,7 +97,7 @@ public class SirloinSession : AggregateRoot<Guid>, IHasCreationTime
         {
             retryCount += 1;
             this.SetProperty("VerifyCodeRetry", retryCount);
-            allowRetryCount = SirloinSessionConst.MaxRetryCount - retryCount;
+            allowRetryCount = maxRetryCount - retryCount;
             return false;
         }
 
@@ -105,7 +107,7 @@ public class SirloinSession : AggregateRoot<Guid>, IHasCreationTime
         }
 
         VerifyTime = verifyTime;
-        ExpirationTime = verifyTime.AddDays(1);
+        ExpirationTime = verifyTime.AddMinutes(expirationInMinutes);
         Status = SirloinSessionStatus.Verified;
         return true;
     }

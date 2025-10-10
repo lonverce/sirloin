@@ -9,8 +9,18 @@
     "SE:VerifyExpired": "此验证码已超过有效期",
     "SE:VerifyFailed": "验证码不正确",
     "SE:SessionWrongStatus": "当前会话状态禁止执行此操作",
+    "SE:UserDisplayNameInUsed": "此昵称已被使用",
+    "SE:UserStaffAccountInUsed": "此员工账号已被其他用户绑定",
     "SE:MaxRetryCountExceeded": "验证码超过最大重试次数限制",
     "SE:InvalidAdminAccountOrPassword": "管理员账号/密码错误",
-    "SE:SendEmailVerifyFailed": "发送验证码邮件到{EmailAddress}时失败"
+    "SE:SendEmailVerifyFailed": "发送验证码邮件到{EmailAddress}时失败",
+    "SE:UserNotFound": "用户信息不存在",
+    "SE:InvalidSession": "无效会话",
+    "SE:BaseItemNotFound": "未找到系统班次‘{Name}’",
+    "SE:MapItemNotFound": "未找到自定义班次‘{Name}’",
+    "SE:MapItemNameConflict": "存在多个相同的自定义班次‘{Name}’",
+    "SE:OffItemNameConflict": "存在多个相同的自定义休假项‘{Name}’",
+    "SE:AutoAddItemNameContainsAdd": "不能将自定义班次‘{Name}’设置为自动识别加班",
+    "SE:InvalidStaffAccount": "员工账号‘{StaffAccount}’格式不正确"
   }
 }

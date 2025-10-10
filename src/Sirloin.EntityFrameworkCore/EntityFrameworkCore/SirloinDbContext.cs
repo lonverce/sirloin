@@ -26,6 +26,8 @@ public class SirloinDbContext : AbpDbContext<SirloinDbContext>, ISirloinDbContex
 
     protected virtual bool IsUserResourceFilterEnabled => DataFilter?.IsEnabled<IIsSirloinUserResource>() ?? false;
 
+    protected virtual Guid CurrentUserId => LazyServiceProvider.LazyGetRequiredService<ICurrentUser>().Id ?? Guid.Empty;
+
     public SirloinDbContext(DbContextOptions<SirloinDbContext> options)
         : base(options)
     {
@@ -57,11 +59,8 @@ public class SirloinDbContext : AbpDbContext<SirloinDbContext>, ISirloinDbContex
             return expression;
         }
 
-        var currentUser = LazyServiceProvider.LazyGetRequiredService<ICurrentUser>();
-
-        var userId = currentUser.Id;
         Expression<Func<TEntity, bool>> isUserResourceFilter =
-            e => !IsUserResourceFilterEnabled || EF.Property<Guid>(e, nameof(IIsSirloinUserResource.SirloinUserId)) == userId;
+            e => !IsUserResourceFilterEnabled || EF.Property<Guid>(e, nameof(IIsSirloinUserResource.SirloinUserId)) == CurrentUserId;
         
         expression = expression == null 
             ? isUserResourceFilter 

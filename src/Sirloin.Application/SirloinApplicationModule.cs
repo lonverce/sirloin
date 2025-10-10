@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Sirloin.Sessions;
 using Volo.Abp.AutoMapper;
 using Volo.Abp.Modularity;
 using Volo.Abp.Application;
@@ -19,6 +20,12 @@ public class SirloinApplicationModule : AbpModule
         Configure<AbpAutoMapperOptions>(options =>
         {
             options.AddMaps<SirloinApplicationModule>(validate: true);
+        });
+        Configure<SessionOptions>(options =>
+        {
+            options.SessionExpirationInMinutes = SirloinSessionConst.DefaultExpirationMinutes;
+            options.MaxRetryCount = SirloinSessionConst.DefaultMaxRetryCount;
+            options.VerificationExpirationInMinutes = SirloinSessionConst.DefaultVerificationExpirationInMinutes;
         });
     }
 }

@@ -31,6 +31,7 @@ using Volo.Abp.Modularity;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Swashbuckle;
 using Volo.Abp.VirtualFileSystem;
+using SessionOptions = Sirloin.Sessions.SessionOptions;
 
 namespace Sirloin;
 
@@ -251,6 +252,7 @@ public class SirloinHttpApiHostModule : AbpModule
         
         Configure<EmailSenderOptions>(options => configuration.Bind("EmailSender", options));
         Configure<AdminSessionOptions>(options => configuration.Bind("Admin", options));
+        Configure<SessionOptions>(options => configuration.Bind("Session", options));
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
