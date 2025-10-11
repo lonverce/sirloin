@@ -1,10 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sirloin.Sessions;
-using Volo.Abp.Application.Dtos;
 
 namespace Sirloin.Controllers;
 
@@ -13,11 +13,9 @@ namespace Sirloin.Controllers;
 public class ArrangementController(IArrangementAppService appService) : SirloinController
 {
     [HttpGet]
-    public async Task<PagedResultDto<ArrangementListDto>> GetListAsync(
-        [FromQuery]SearchArrangementListRequest request,
-        CancellationToken cancellationToken = default)
+    public async Task<List<ArrangementListDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await appService.GetPageAsync(request, cancellationToken);
+        return await appService.GetAllAsync(cancellationToken);
     }
 
     [HttpGet("{id:guid}")]

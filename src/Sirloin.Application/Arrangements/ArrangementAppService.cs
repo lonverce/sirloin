@@ -17,26 +17,13 @@ namespace Sirloin.Arrangements;
 [UsedImplicitly]
 public class ArrangementAppService(IArrangementRepository repository) : SirloinAppService, IArrangementAppService
 {
-    public async Task<PagedResultDto<ArrangementListDto>> GetPageAsync(SearchArrangementListRequest request,
-        CancellationToken cancellationToken = default)
+    public async Task<List<ArrangementListDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var q = await repository.GetQueryableAsync();
+        q = q.OrderByDescending(x => x.CreationTime);
 
-        if (request.Disabled.HasValue)
-        {
-            q = q.Where(a => a.Disabled == request.Disabled.Value);
-        }
-        
-        var total = await AsyncExecuter.LongCountAsync(q, cancellationToken);
-        
-        q = q.OrderByDescending(x => x.CreationTime)
-            .Skip(request.SkipCount)
-            .Take(request.MaxResultCount);
-        
         var items = await AsyncExecuter.ToListAsync(q, cancellationToken);
-        var itemsDto = ObjectMapper.Map<List<Arrangement>, List<ArrangementListDto>>(items);
-
-        return new PagedResultDto<ArrangementListDto>(total, itemsDto);
+        return ObjectMapper.Map<List<Arrangement>, List<ArrangementListDto>>(items);
     }
 
     public async Task<ArrangementDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
@@ -362,4 +349,5 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         description.Disabled = false;
         await repository.UpdateAsync(description, true, token);
     }
+
 }
