@@ -270,15 +270,18 @@ public class SirloinHttpApiHostModule : AbpModule
             options.SetDefaultCulture("zh-Hans");
         });
         app.UseAuthorization();
-        app.UseSwagger(options =>
+        if (env.IsDevelopment())
         {
-            options.RouteTemplate = "swagger/{documentName}/swagger.json";
-        });
-        app.UseAbpSwaggerUI(options =>
-        {
-            options.SwaggerEndpoint("/swagger/user-api/swagger.json", "User API v1");
-            options.SwaggerEndpoint("/swagger/admin-api/swagger.json", "Admin API v1");
-        });
+            app.UseSwagger(options =>
+            {
+                options.RouteTemplate = "swagger/{documentName}/swagger.json";
+            });
+            app.UseAbpSwaggerUI(options =>
+            {
+                options.SwaggerEndpoint("/swagger/user-api/swagger.json", "User API v1");
+                options.SwaggerEndpoint("/swagger/admin-api/swagger.json", "Admin API v1");
+            });
+        }
         app.UseAbpSerilogEnrichers();
         app.UseConfiguredEndpoints();
     }
