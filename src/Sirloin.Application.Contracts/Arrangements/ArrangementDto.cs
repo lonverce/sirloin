@@ -36,4 +36,6 @@ public class ArrangementDto : EntityDto<Guid>
     public required List<MapItemDto> MapItems { get; set; }
     
     public required List<OffItemDto> OffItems { get; set; }
+    
+    public required List<StaffDto> Staffs { get; set; }
 }

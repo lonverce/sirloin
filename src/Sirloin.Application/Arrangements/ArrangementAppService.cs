@@ -263,6 +263,12 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
             CreationTime = Clock.Now,
         };
 
+        arrangement.SetStaffs(preArrangement.StaffArrangements
+            .DistinctBy(sa => sa.StaffId)
+            .OrderBy(sa => sa.StaffId)
+            .Select(sa => new Staff(sa.StaffId, sa.StaffName))
+            .ToList());
+
         // 创建BaseItems
         foreach (var item in workShiftItems)
         {
@@ -307,14 +313,19 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         return await repository.InsertAsync(arrangement, true, cancellationToken);
     }
 
-    private async Task InternalUpdateAsync(Arrangement description, 
+    private async Task InternalUpdateAsync(Arrangement arrangement, 
         LorealStoreDto store, PreArrangementResponse preArrangement, CancellationToken token = default)
     {
-        description.StoreName = store.Name;
+        arrangement.StoreName = store.Name;
         
-        var existedBaseItemDic = description.BaseItems
-            .Where(item => !string.IsNullOrEmpty(item.ExternalId))
-            .ToDictionary(item => item.ExternalId!);
+        arrangement.SetStaffs(preArrangement.StaffArrangements
+            .DistinctBy(sa => sa.StaffId)
+            .OrderBy(sa => sa.StaffId)
+            .Select(sa => new Staff(sa.StaffId, sa.StaffName))
+            .ToList());
+        
+        var existedBaseItemDic = arrangement.BaseItems
+            .ToDictionary(item => item.ExternalId);
         
         foreach (var requestBaseItem in preArrangement.WorkShift)
         {
@@ -322,7 +333,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
             {
                 baseItem = new BaseItem(GuidGenerator.Create())
                 {
-                    ArrangementId = description.Id,
+                    ArrangementId = arrangement.Id,
                     Name = requestBaseItem.Name,
                     From = requestBaseItem.StartTime,
                     To = requestBaseItem.EndTime,
@@ -330,7 +341,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
                     IsShared = requestBaseItem.Share == "1"
                 };
                 
-                description.BaseItems.Add(baseItem);
+                arrangement.BaseItems.Add(baseItem);
             }
             else
             {
@@ -344,10 +355,10 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         }
         
         var deletingBaseItems = existedBaseItemDic.Values.Select(item => item.Id).ToHashSet();
-        description.BaseItems.RemoveAll(baseItem => deletingBaseItems.Contains(baseItem.Id));
-        description.MapItems.RemoveAll(mapItem => deletingBaseItems.Contains(mapItem.BaseItemId));
-        description.Disabled = false;
-        await repository.UpdateAsync(description, true, token);
+        arrangement.BaseItems.RemoveAll(baseItem => deletingBaseItems.Contains(baseItem.Id));
+        arrangement.MapItems.RemoveAll(mapItem => deletingBaseItems.Contains(mapItem.BaseItemId));
+        arrangement.Disabled = false;
+        await repository.UpdateAsync(arrangement, true, token);
     }
 
 }

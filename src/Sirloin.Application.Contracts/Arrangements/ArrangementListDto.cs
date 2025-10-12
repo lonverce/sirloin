@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Volo.Abp.Application.Dtos;
 
 namespace Sirloin;
@@ -30,6 +31,8 @@ public class ArrangementListDto: EntityDto<Guid>
     /// 是否已禁用
     /// </summary>
     public bool Disabled { get; set; }
+    
+    public required List<StaffDto> Staffs { get; set; }
     
     public required DateTime CreationTime { get; set; }
     

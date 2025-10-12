@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using JetBrains.Annotations;
 using Sirloin.Core;
 using Sirloin.Users;
 using Volo.Abp.Auditing;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
 
 namespace Sirloin.Arrangements;
@@ -78,5 +80,21 @@ public class Arrangement: AggregateRoot<Guid>, IHasCreationTime, IHasModificatio
         BaseItems = [];
         MapItems = [];
         OffItems = [];
+    }
+
+    public List<Staff> GetStaffs()
+    {
+        var staffListJson = this.GetProperty<string>("Staffs");
+        if (string.IsNullOrEmpty(staffListJson))
+        {
+            return [];
+        }
+        
+        return JsonSerializer.Deserialize<List<Staff>>(staffListJson) ?? [];
+    }
+
+    public void SetStaffs(List<Staff> staffs)
+    {
+        this.SetProperty("Staffs", JsonSerializer.Serialize(staffs));
     }
 }

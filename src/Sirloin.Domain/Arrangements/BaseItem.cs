@@ -21,7 +21,7 @@ public class BaseItem : Entity<Guid>
     public bool IsShared { get; set; }
 
     [MaxLength(SirloinArrangementConst.MaxBaseItemExternalIdLength)]
-    public string? ExternalId { get; init; }
+    public required string ExternalId { get; init; }
 
     public BaseItem(Guid id) : base(id)
     {

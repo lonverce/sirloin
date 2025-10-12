@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using JetBrains.Annotations;
 using Sirloin.Accounts;
 using Sirloin.Arrangements;
 using Sirloin.Sessions;
@@ -6,6 +7,7 @@ using Sirloin.Users;
 
 namespace Sirloin;
 
+[UsedImplicitly]
 public class SirloinApplicationAutoMapperProfile : Profile
 {
     public SirloinApplicationAutoMapperProfile()
@@ -20,5 +22,6 @@ public class SirloinApplicationAutoMapperProfile : Profile
         CreateMap<BaseItem, BaseItemDto>();
         CreateMap<MapItem, MapItemDto>();
         CreateMap<OffItem, OffItemDto>();
+        CreateMap<Staff, StaffDto>();
     }
 }
