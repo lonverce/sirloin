@@ -1,26 +1,24 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Sirloin.Loreals;
+using Volo.Abp.DependencyInjection;
 
 namespace Sirloin.WorkSchedules.Steps;
 
-public abstract class StepState(LorealImportRequest options, LorealClient client)
+public abstract class StepState<TContext> : ITransientDependency
+    where TContext : class
 {
-    protected readonly LorealImportRequest Options = options;
-    protected readonly LorealClient Client = client;
-
     public virtual string Name => GetType().Name;
 
-    public abstract Task<StepState> DoNextAsync(CancellationToken token = default);
+    public abstract Task<StepState<TContext>> DoNextAsync(TContext context, CancellationToken token = default);
 
-    public static readonly StepState End = new EndStepState();
+    public static readonly StepState<TContext> End = new EndStepState();
 
-    private class EndStepState() : StepState(null!, null!)
+    private class EndStepState() : StepState<TContext>
     {
-        public override Task<StepState> DoNextAsync(CancellationToken token = default)
+        public override Task<StepState<TContext>> DoNextAsync(TContext context, CancellationToken token = default)
         {
-            return Task.FromResult<StepState>(this);
+            return Task.FromException<StepState<TContext>>(new InvalidOperationException("It's EndStepState"));
         }
     }
 }

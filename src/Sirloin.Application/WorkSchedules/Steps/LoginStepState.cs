@@ -1,19 +1,22 @@
-using System.Collections.Generic;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Sirloin.Loreals;
 
 namespace Sirloin.WorkSchedules.Steps;
 
-public class LoginStepState(LorealImportRequest options, LorealClient client, List<StaffWorkScheduleDto> schedule)
-    : StepState(options, client)
+public class LoginStepState(IServiceProvider serviceProvider, ILogger<LoginStepState> logger): StepState<LorealImportStepContext>
 {
-    public override async Task<StepState> DoNextAsync(CancellationToken token = default)
+    public override async Task<StepState<LorealImportStepContext>> DoNextAsync(LorealImportStepContext context, CancellationToken token = default)
     {
-        var account = Options.Account;
+        var account = context.Account;
 
         // 3. 登陆系统
-        var stores = await Client.LoginAsync(account, token);
-        return new StoreStepState(Options, Client, schedule, stores);
+        var stores = await context.Client.LoginAsync(account, token);
+        logger.LogInformation("登录到中智系统（{StaffAccount}）", account);
+        context.AllStores = stores;
+
+        return serviceProvider.GetRequiredService<StoreStepState>();
     }
 }

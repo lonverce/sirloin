@@ -11,8 +11,8 @@ namespace Sirloin.Controllers;
 public class WorkScheduleController(IWorkScheduleAppService appService): SirloinController
 {
     [HttpPost]
-    public async Task CreateAsync(UploadWorkScheduleRequest request, CancellationToken cancellationToken = default)
+    public async Task<UploadWorkScheduleResponse> CreateAsync([FromBody]UploadWorkScheduleRequest request, CancellationToken cancellationToken = default)
     {
-        await appService.UploadAsync(request, cancellationToken);
+        return await appService.UploadAsync(request, cancellationToken);
     }
 }

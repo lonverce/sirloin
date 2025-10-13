@@ -5,5 +5,5 @@ namespace Sirloin;
 
 public interface IWorkScheduleAppService
 {
-    Task UploadAsync(UploadWorkScheduleRequest request, CancellationToken cancellationToken = default);
+    Task<UploadWorkScheduleResponse> UploadAsync(UploadWorkScheduleRequest request, CancellationToken cancellationToken = default);
 }

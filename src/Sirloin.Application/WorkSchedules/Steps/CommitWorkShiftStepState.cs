@@ -1,84 +1,35 @@
-using System.Collections.Generic;
-using System.Linq;
+using Microsoft.Extensions.Logging;
+using Sirloin.Loreals;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Sirloin.Loreals;
-using Volo.Abp;
 
 namespace Sirloin.WorkSchedules.Steps;
 
-public class CommitWorkShiftStepState(
-    LorealImportRequest options,
-    LorealClient client,
-    List<StaffWorkScheduleDto> calendar,
-    LorealStoreDto store,
-    PreArrangementResponse preArrange)
-    : StepState(options, client)
+public class CommitWorkShiftStepState(ILogger<CommitWorkShiftStepState> logger) : CommitStepState
 {
-    protected readonly List<StaffWorkScheduleDto> Calendar = calendar;
-    protected readonly LorealStoreDto CurrentStore = store;
-
-    protected Dictionary<string, IReadOnlyCollection<EmployeeArrangeItem>> BuildWorkShift()
+    public override async Task<StepState<LorealImportStepContext>> DoNextAsync(LorealImportStepContext context, CancellationToken token = default)
     {
-        var workShift = new Dictionary<string, IReadOnlyCollection<EmployeeArrangeItem>>();
-        var shiftItemDic = preArrange.WorkShift.ToDictionary(x => x.Id);
-        var staffSchedules = Calendar.ToDictionary(s => s.StaffId);
+        var store = context.Store ?? throw new InvalidOperationException("context.Store is null");
 
-        foreach (var staffArrangement in preArrange.StaffArrangements)
-        {
-            var staffName = staffArrangement.StaffName;
-            var staffId = staffArrangement.StaffId;
-
-            var day = 0;
-            var arrList = new List<EmployeeArrangeItem>();
-
-            foreach (var config in staffSchedules[staffId].Items)
-            {
-                day++;
-
-                if (config == null)
-                {
-                    continue;
-                }
-
-                if (!shiftItemDic.TryGetValue(config.BaseItemId, out var baseItem))
-                {
-                    throw new UserFriendlyException($"此门店的基本系统班次已变更，请重新同步门店数据");
-                }
-
-                var newItem = new EmployeeArrangeItem
-                {
-                    Day = day,
-                    BaseId = baseItem.Id,
-                    PreOverTime = config.PreOt,
-                    OverTime = config.PostOt,
-                };
-
-                arrList.Add(newItem);
-            }
-
-            workShift.Add(staffId, arrList);
-        }
-
-        return workShift;
-    }
-
-    public override async Task<StepState> DoNextAsync(CancellationToken token = default)
-    {
         // 9.根据Excel中的数据, 修改排班日历
-        var workShift = BuildWorkShift();
+        var workShift = BuildWorkShift(context);
         
-        var response = await Client.CommitWorkShiftAsync(new CommitWorkShiftRequest
+        var response = await context.Client.CommitWorkShiftAsync(new CommitWorkShiftRequest
         {
-            StaffId = Options.Account,
-            Year = Options.Year,
-            Month = Options.Month,
-            StoreId = CurrentStore.Id,
-            BrandId = CurrentStore.Brand,
-            InWorkStaffs = workShift.Keys.ToArray(),
+            StaffId = context.Account,
+            Year = context.Year,
+            Month = context.Month,
+            StoreId = store.Id,
+            BrandId = store.Brand,
+            InWorkStaffs = [.. workShift.Keys],
             WorkShift = workShift,
             SubmitType = "1"
         }, token);
+
+        context.CommitWorkShiftResponse = response;
+
+        logger.LogInformation("已完成排班日历提交, {StoreName}第{SaveCount}次提交", response.StoreName, response.SaveCount);
         return End;
     }
 }
