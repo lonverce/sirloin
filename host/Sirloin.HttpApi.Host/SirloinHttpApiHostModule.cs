@@ -32,6 +32,8 @@ using Volo.Abp.MultiTenancy;
 using Volo.Abp.Swashbuckle;
 using Volo.Abp.VirtualFileSystem;
 using SessionOptions = Sirloin.Sessions.SessionOptions;
+using Microsoft.AspNetCore.Hosting;
+using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace Sirloin;
 
@@ -68,129 +70,29 @@ public class SirloinHttpApiHostModule : AbpModule
             options.IsEnabled = false;
         });
 
-        if (hostingEnvironment.IsDevelopment())
+        ConfigureVirtualFileSystem(hostingEnvironment);
+
+        context.Services.AddAbpSwaggerGen(SetupSwagger);
+
+        ConfigureLocalization();
+
+        string issuer = configuration["Auth:Issuer"] ?? throw new InvalidOperationException("未配置Auth:Issuer");
+        string audience = configuration["Auth:Audience"] ?? throw new InvalidOperationException("未配置Auth:Audience");
+        string privateKeyFile = configuration["Auth:PrivateKeyFile"] ?? throw new InvalidOperationException("未配置Auth:PrivateKeyFile");
+        string publicKeyFile = configuration["Auth:PublicKeyFile"] ?? throw new InvalidOperationException("未配置Auth:PublicKeyFile");
+
+        if (!File.Exists(privateKeyFile))
         {
-            Configure<AbpVirtualFileSystemOptions>(options =>
-            {
-                options.FileSets.ReplaceEmbeddedByPhysical<SirloinDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}src{0}Sirloin.Domain.Shared", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<SirloinDomainModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}src{0}Sirloin.Domain", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<SirloinApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}src{0}Sirloin.Application.Contracts", Path.DirectorySeparatorChar)));
-                options.FileSets.ReplaceEmbeddedByPhysical<SirloinApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}src{0}Sirloin.Application", Path.DirectorySeparatorChar)));
-            });
+            throw new InvalidOperationException($"私钥文件不存在: {privateKeyFile}");
+        }
+        if (!File.Exists(publicKeyFile))
+        {
+            throw new InvalidOperationException($"公钥文件不存在: {publicKeyFile}");
         }
 
-        context.Services.AddAbpSwaggerGen(options =>
-        {
-            options.UseAllOfForInheritance();
-            options.UseOneOfForPolymorphism();
-            
-            options.SelectDiscriminatorNameUsing(type =>
-            {
-                var baseType = JsonPolymorphicHelper.GetBaseType(type, out var attr);
-                if (baseType != null)
-                {
-                    return attr!.TypeDiscriminatorPropertyName ?? "$type";
-                }
-
-                return null;
-            });
-
-            options.SelectDiscriminatorValueUsing(type =>
-            {
-                var baseType = JsonPolymorphicHelper.GetBaseType(type, out _);
-                return baseType?.GetCustomAttributes<JsonDerivedTypeAttribute>(false)
-                    .FirstOrDefault(attr => attr.DerivedType == type)
-                    ?.TypeDiscriminator?.ToString();
-            });
-            
-            options.SwaggerDoc("user-api", new OpenApiInfo { Title = "User API", Version = "v1" });
-            options.SwaggerDoc("admin-api", new OpenApiInfo { Title = "Admin API", Version = "v1" });
-
-            options.DocInclusionPredicate((docName, description) => 
-            {
-                if (docName == "user-api" && description.RelativePath?.StartsWith("user-api") == true)
-                {
-                    return true;
-                }
-                else if(docName == "admin-api" && description.RelativePath?.StartsWith("admin-api") == true)
-                {
-                    return true;
-                }
-
-                return false;
-            });
-            options.CustomSchemaIds(type => type.FullName);
-            
-            options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-            {
-                Description = "输入 JWT Token（不需要加 'Bearer ' 前缀）",
-                Name = "Authorization",
-                In = ParameterLocation.Header,
-                Type = SecuritySchemeType.Http,
-                Scheme = "bearer",
-                BearerFormat = "JWT"
-            });
-            
-            // 全局添加安全要求
-            options.AddSecurityRequirement(new OpenApiSecurityRequirement
-            {
-                {
-                    new OpenApiSecurityScheme
-                    {
-                        Reference = new OpenApiReference
-                        {
-                            Type = ReferenceType.SecurityScheme,
-                            Id = "Bearer"
-                        }
-                    },
-                    Array.Empty<string>()
-                }
-            });
-        });
-
-        Configure<AbpLocalizationOptions>(options =>
-        {
-            options.Languages.Add(new LanguageInfo("ar", "ar", "العربية"));
-            options.Languages.Add(new LanguageInfo("cs", "cs", "Čeština"));
-            options.Languages.Add(new LanguageInfo("en", "en", "English"));
-            options.Languages.Add(new LanguageInfo("en-GB", "en-GB", "English (UK)"));
-            options.Languages.Add(new LanguageInfo("fi", "fi", "Finnish"));
-            options.Languages.Add(new LanguageInfo("fr", "fr", "Français"));
-            options.Languages.Add(new LanguageInfo("hi", "hi", "Hindi"));
-            options.Languages.Add(new LanguageInfo("is", "is", "Icelandic"));
-            options.Languages.Add(new LanguageInfo("it", "it", "Italiano"));
-            options.Languages.Add(new LanguageInfo("hu", "hu", "Magyar"));
-            options.Languages.Add(new LanguageInfo("pt-BR", "pt-BR", "Português"));
-            options.Languages.Add(new LanguageInfo("ro-RO", "ro-RO", "Română"));
-            options.Languages.Add(new LanguageInfo("ru", "ru", "Русский"));
-            options.Languages.Add(new LanguageInfo("sk", "sk", "Slovak"));
-            options.Languages.Add(new LanguageInfo("tr", "tr", "Türkçe"));
-            options.Languages.Add(new LanguageInfo("zh-Hans", "zh-Hans", "简体中文"));
-            options.Languages.Add(new LanguageInfo("zh-Hant", "zh-Hant", "繁體中文"));
-            options.Languages.Add(new LanguageInfo("de-DE", "de-DE", "Deutsch"));
-            options.Languages.Add(new LanguageInfo("es", "es", "Español"));
-            options.Languages.Add(new LanguageInfo("el", "el", "Ελληνικά"));
-        });
-
-        /*
-         * # 生成私钥
-           openssl genrsa -out private.pem 2048
-           
-           # 生成公钥
-           openssl rsa -in private.pem -pubout -out public.pem
-           
-           openssl pkcs8 -topk8 -inform PEM -outform PEM -nocrypt -in private.pem -out private_pkcs8.pem
-         */
-        var publicKeyPem = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "JwtRsa", "public.pem"));
-        var privateKeyPem = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "JwtRsa", "private_pkcs8.pem"));
-        var rsa = RSA.Create();
-        rsa.ImportFromPem(publicKeyPem.ToCharArray());
-        var publicKey = new RsaSecurityKey(rsa);
-        const string issuer = "https://identity.sirloin.work";
-        const string audience = "api.sirloin";
-        
         Configure<SessionJwtOptions>(options =>
         {
+            var privateKeyPem = File.ReadAllText(privateKeyFile);
             options.PrivateKey = privateKeyPem;
             options.Issuer = issuer;
             options.Audience = audience;
@@ -199,6 +101,11 @@ public class SirloinHttpApiHostModule : AbpModule
         context.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddAbpJwtBearer(options =>
             {
+                var publicKeyPem = File.ReadAllText(publicKeyFile);
+                var rsa = RSA.Create();
+                rsa.ImportFromPem(publicKeyPem.ToCharArray());
+                var publicKey = new RsaSecurityKey(rsa);
+
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
@@ -221,11 +128,8 @@ public class SirloinHttpApiHostModule : AbpModule
         });
 
         var dataProtectionBuilder = context.Services.AddDataProtection().SetApplicationName("Sirloin");
-        if (!hostingEnvironment.IsDevelopment())
-        {
-            var redis = ConnectionMultiplexer.Connect(configuration["Redis:Configuration"]!);
-            dataProtectionBuilder.PersistKeysToStackExchangeRedis(redis, "Sirloin-Protection-Keys");
-        }
+        var redis = ConnectionMultiplexer.Connect(configuration["Redis:Configuration"]!);
+        dataProtectionBuilder.PersistKeysToStackExchangeRedis(redis, "Sirloin-Protection-Keys");
 
         context.Services.AddCors(options =>
         {
@@ -284,5 +188,115 @@ public class SirloinHttpApiHostModule : AbpModule
         }
         app.UseAbpSerilogEnrichers();
         app.UseConfiguredEndpoints();
+    }
+
+    private void ConfigureLocalization()
+    {
+        Configure<AbpLocalizationOptions>(options =>
+        {
+            options.Languages.Add(new LanguageInfo("ar", "ar", "العربية"));
+            options.Languages.Add(new LanguageInfo("cs", "cs", "Čeština"));
+            options.Languages.Add(new LanguageInfo("en", "en", "English"));
+            options.Languages.Add(new LanguageInfo("en-GB", "en-GB", "English (UK)"));
+            options.Languages.Add(new LanguageInfo("fi", "fi", "Finnish"));
+            options.Languages.Add(new LanguageInfo("fr", "fr", "Français"));
+            options.Languages.Add(new LanguageInfo("hi", "hi", "Hindi"));
+            options.Languages.Add(new LanguageInfo("is", "is", "Icelandic"));
+            options.Languages.Add(new LanguageInfo("it", "it", "Italiano"));
+            options.Languages.Add(new LanguageInfo("hu", "hu", "Magyar"));
+            options.Languages.Add(new LanguageInfo("pt-BR", "pt-BR", "Português"));
+            options.Languages.Add(new LanguageInfo("ro-RO", "ro-RO", "Română"));
+            options.Languages.Add(new LanguageInfo("ru", "ru", "Русский"));
+            options.Languages.Add(new LanguageInfo("sk", "sk", "Slovak"));
+            options.Languages.Add(new LanguageInfo("tr", "tr", "Türkçe"));
+            options.Languages.Add(new LanguageInfo("zh-Hans", "zh-Hans", "简体中文"));
+            options.Languages.Add(new LanguageInfo("zh-Hant", "zh-Hant", "繁體中文"));
+            options.Languages.Add(new LanguageInfo("de-DE", "de-DE", "Deutsch"));
+            options.Languages.Add(new LanguageInfo("es", "es", "Español"));
+            options.Languages.Add(new LanguageInfo("el", "el", "Ελληνικά"));
+        });
+    }
+
+    private void ConfigureVirtualFileSystem(IWebHostEnvironment hostingEnvironment)
+    {
+        if (hostingEnvironment.IsDevelopment())
+        {
+            Configure<AbpVirtualFileSystemOptions>(options =>
+            {
+                options.FileSets.ReplaceEmbeddedByPhysical<SirloinDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}src{0}Sirloin.Domain.Shared", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<SirloinDomainModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}src{0}Sirloin.Domain", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<SirloinApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}src{0}Sirloin.Application.Contracts", Path.DirectorySeparatorChar)));
+                options.FileSets.ReplaceEmbeddedByPhysical<SirloinApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, string.Format("..{0}..{0}src{0}Sirloin.Application", Path.DirectorySeparatorChar)));
+            });
+        }
+    }
+
+    private void SetupSwagger(SwaggerGenOptions options)
+    {
+        options.UseAllOfForInheritance();
+        options.UseOneOfForPolymorphism();
+
+        options.SelectDiscriminatorNameUsing(type =>
+        {
+            var baseType = JsonPolymorphicHelper.GetBaseType(type, out var attr);
+            if (baseType != null)
+            {
+                return attr!.TypeDiscriminatorPropertyName ?? "$type";
+            }
+
+            return null;
+        });
+
+        options.SelectDiscriminatorValueUsing(type =>
+        {
+            var baseType = JsonPolymorphicHelper.GetBaseType(type, out _);
+            return baseType?.GetCustomAttributes<JsonDerivedTypeAttribute>(false)
+                .FirstOrDefault(attr => attr.DerivedType == type)
+                ?.TypeDiscriminator?.ToString();
+        });
+
+        options.SwaggerDoc("user-api", new OpenApiInfo { Title = "User API", Version = "v1" });
+        options.SwaggerDoc("admin-api", new OpenApiInfo { Title = "Admin API", Version = "v1" });
+
+        options.DocInclusionPredicate((docName, description) =>
+        {
+            if (docName == "user-api" && description.RelativePath?.StartsWith("user-api") == true)
+            {
+                return true;
+            }
+            else if (docName == "admin-api" && description.RelativePath?.StartsWith("admin-api") == true)
+            {
+                return true;
+            }
+
+            return false;
+        });
+        options.CustomSchemaIds(type => type.FullName);
+
+        options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+        {
+            Description = "输入 JWT Token（不需要加 'Bearer ' 前缀）",
+            Name = "Authorization",
+            In = ParameterLocation.Header,
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT"
+        });
+
+        // 全局添加安全要求
+        options.AddSecurityRequirement(new OpenApiSecurityRequirement
+            {
+                {
+                    new OpenApiSecurityScheme
+                    {
+                        Reference = new OpenApiReference
+                        {
+                            Type = ReferenceType.SecurityScheme,
+                            Id = "Bearer"
+                        }
+                    },
+                    Array.Empty<string>()
+                }
+            });
     }
 }

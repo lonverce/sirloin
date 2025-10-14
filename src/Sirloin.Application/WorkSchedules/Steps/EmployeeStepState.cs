@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Sirloin.Arrangements;
 using Sirloin.Loreals;
 using System;
 using System.Collections.Generic;
@@ -11,7 +10,7 @@ using Volo.Abp;
 
 namespace Sirloin.WorkSchedules.Steps;
 
-public class EmployeeStepState(IServiceProvider serviceProvider, ILogger<EmployeeStepState> logger) : StepState<LorealImportStepContext>
+public class EmployeeStepState(IServiceProvider serviceProvider, ILogger<EmployeeStepState> logger, LorealClient lorealClient) : StepState<LorealImportStepContext>
 {
     public override async Task<StepState<LorealImportStepContext>> DoNextAsync(LorealImportStepContext context, CancellationToken token = default)
     {
@@ -21,16 +20,19 @@ public class EmployeeStepState(IServiceProvider serviceProvider, ILogger<Employe
 
         if (employees.Length == 0)
         {
-            throw new UserFriendlyException("该门店没有可选员工");
+            throw new BusinessException(SirloinErrorCodes.NoEmployeeInStore);
         }
 
+        // 6. 检查排班表中的员工是否在门店员工列表中
         var missedStaffs = context.ScheduleOfPersons.Keys
             .Except(employees.Select(e => e.Id))
             .ToArray();
         
         if (missedStaffs.Length > 0)
         {
-            throw new UserFriendlyException("系统发现提交的排班数据中有部分员工已不在此门店，请重新同步门店数据");
+            var staffNames = string.Join(",", missedStaffs.Select(staffId => context.ScheduleOfPersons[staffId].StaffName));
+            throw new BusinessException(SirloinErrorCodes.ArrangedStaffNotFoundInStore)
+                .WithData("StaffNames", staffNames);
         }
 
         var inWorkList = new List<string>();
@@ -38,8 +40,14 @@ public class EmployeeStepState(IServiceProvider serviceProvider, ILogger<Employe
 
         foreach (var employee in employees)
         {
-            if (context.ScheduleOfPersons.ContainsKey(employee.Id))
+            if (context.ScheduleOfPersons.TryGetValue(employee.Id, out var staffWorkSchedule))
             {
+                if(employee.Name != staffWorkSchedule.StaffName)
+                {
+                    throw new BusinessException(SirloinErrorCodes.ArrangedStaffNotFoundInStore)
+                        .WithData("StaffNames", staffWorkSchedule.StaffName);
+                }
+
                 inWorkList.Add(employee.Id);
             }
             else
@@ -50,11 +58,11 @@ public class EmployeeStepState(IServiceProvider serviceProvider, ILogger<Employe
 
         if (inWorkList.Count == 0)
         {
-            throw new UserFriendlyException("没有任何参与排班的员工");
+            throw new BusinessException(SirloinErrorCodes.NoPersonSchedule);
         }
 
         // 6. 提交参与排班的人员列表
-        var promotionDays = await context.Client.ArrangeEmployeesAsync(new EmployeeArrangementRequest
+        var promotionDays = await lorealClient.ArrangeEmployeesAsync(new EmployeeArrangementRequest
         {
             StaffId = context.Account,
             Year = context.Year,
@@ -67,16 +75,10 @@ public class EmployeeStepState(IServiceProvider serviceProvider, ILogger<Employe
 
         logger.LogInformation("已选择 {Count} 名员工参与排班", inWorkList.Count);
 
-        if (promotionDays.Length == 0)
-        {
-            throw new UserFriendlyException("促销日数据异常");
-        }
-
-        var pList = LorealHelper.GetPList(promotionDays, context.Month);
-        context.PromotionDays = pList;
+        context.PromotionDays = promotionDays;
 
         // 7.提交促销日配置, 并获取人员的休假配置
-        var offDayResponse = await context.Client.UpdatePromotionDayAsync(new UpdatePromotionDayRequest
+        var offDayResponse = await lorealClient.UpdatePromotionDayAsync(new UpdatePromotionDayRequest
         {
             StaffId = context.Account,
             Year = context.Year,
@@ -84,8 +86,9 @@ public class EmployeeStepState(IServiceProvider serviceProvider, ILogger<Employe
             StoreId = context.StoreId,
             BrandId = context.Brand,
             InWorkStaffs = [.. inWorkList],
-            DayList = pList
+            PromotionDayList = promotionDays
         }, token);
+
         context.OffDayResponse = offDayResponse;
 
         logger.LogInformation("已完成员工选择及促销日配置");

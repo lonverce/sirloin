@@ -7,14 +7,12 @@ using Sirloin.Loreals;
 
 namespace Sirloin.Arrangements;
 
-public class LorealHelper
+public static class LorealCllientExtensions
 {
-    public static async IAsyncEnumerable<(LorealStoreDto, PreArrangementResponse)> GetBasicAsync(
+    public static async IAsyncEnumerable<(LorealStoreDto, PreArrangementResponse)> GetBasicAsync(this LorealClient clt,
         string staffAccount, DateTime now,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var clt = new LorealClient();
-
         if (now.Day >= 23)
         {
             now = now.AddMonths(1);
@@ -27,11 +25,6 @@ public class LorealHelper
 
         foreach (var store in stores)
         {
-            // var storeName = $"{store.Brand}-{store.Name}";
-            // var storeId = store.Id;
-            // string staffName;
-            // WorkShiftItemDto[] workShiftItems;
-
             var r1 = await clt.ArrangeStoreAsync(new StoreArrangementRequest
             {
                 StaffId = staffAccount,
@@ -65,11 +58,9 @@ public class LorealHelper
                     Month = month,
                     StoreId = store.Id,
                     BrandId = store.Brand,
-                    Employees = response.Employees.Select(dto => dto.StaffId).ToList(),
+                    Employees = [.. response.Employees.Select(dto => dto.StaffId)],
                 }, cancellationToken);
 
-                // staffName = preArrangement.StaffArrangements.First(dto => dto.StaffId == staffAccount).StaffName;
-                // workShiftItems = preArrangement.WorkShift;
                 yield return (store, preArrangement);
             }
             else
@@ -88,12 +79,8 @@ public class LorealHelper
                     StoreId = store.Id,
                     BrandId = store.Brand,
                     InWorkList = inWorkList,
-                    NotInWorkList = r1.AllStaffs!.Where(s => s.NotInWork)
-                        .Select(s => s.Id)
-                        .ToArray(),
+                    NotInWorkList = [.. r1.AllStaffs!.Where(s => s.NotInWork).Select(s => s.Id)],
                 }, cancellationToken);
-
-                var pList = GetPList(promotionDays, month);
 
                 // 7.提交促销日配置, 并获取人员的休假配置
                 var offDayResponse = await clt.UpdatePromotionDayAsync(new UpdatePromotionDayRequest
@@ -103,8 +90,8 @@ public class LorealHelper
                     Month = month,
                     StoreId = store.Id,
                     BrandId = store.Brand,
-                    InWorkStaffs = inWorkList.ToArray(),
-                    DayList = pList
+                    InWorkStaffs = [.. inWorkList],
+                    PromotionDayList = promotionDays,
                 }, cancellationToken);
 
                 var step5Req = offDayResponse.Employees.Select(emp =>
@@ -125,7 +112,7 @@ public class LorealHelper
                     Month = month,
                     StoreId = store.Id,
                     BrandId = store.Brand,
-                    InWorkStaffs = inWorkList.ToArray(),
+                    InWorkStaffs = [.. inWorkList],
                     Items = step5Req,
                 }, cancellationToken);
 
@@ -137,27 +124,17 @@ public class LorealHelper
                     Month = month,
                     StoreId = store.Id,
                     BrandId = store.Brand,
-                    InWorkStaffs = restTimeResponse.Employees.Select(dto => dto.StaffId).ToArray(),
-                    PromotionDays = pList,
-                    FreeDays = restTimeResponse.Employees.Select(e => new Step6FreeDayDto()
+                    InWorkStaffs = [.. restTimeResponse.Employees.Select(dto => dto.StaffId)],
+                    PromotionDays = promotionDays,
+                    FreeDays = [.. restTimeResponse.Employees.Select(e => new Step6FreeDayDto()
                     {
                         StaffId = e.StaffId,
                         Days = e.FreeDays
-                    }).ToArray()
+                    })]
                 }, cancellationToken);
 
                 yield return (store, preArrange);
             }
         }
-    }
-
-    public static int[] GetPList(LorealWeekdayDto[] promotionDays, int month)
-    {
-        return promotionDays
-            .Where(p => p.Month == month)
-            .Select((p, i) => new { day = i + 1, config = p })
-            .Where(p => p.config.Selected)
-            .Select(p => p.day)
-            .ToArray()!;
     }
 }

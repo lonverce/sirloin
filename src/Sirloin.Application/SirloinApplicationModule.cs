@@ -3,6 +3,7 @@ using Sirloin.Sessions;
 using Volo.Abp.AutoMapper;
 using Volo.Abp.Modularity;
 using Volo.Abp.Application;
+using Sirloin.Loreals;
 
 namespace Sirloin;
 
@@ -27,5 +28,7 @@ public class SirloinApplicationModule : AbpModule
             options.MaxRetryCount = SirloinSessionConst.DefaultMaxRetryCount;
             options.VerificationExpirationInMinutes = SirloinSessionConst.DefaultVerificationExpirationInMinutes;
         });
+
+        context.Services.AddSingleton<LorealClient>();
     }
 }

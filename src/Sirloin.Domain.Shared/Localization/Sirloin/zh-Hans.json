@@ -21,6 +21,11 @@
     "SE:MapItemNameConflict": "存在多个相同的自定义班次‘{Name}’",
     "SE:OffItemNameConflict": "存在多个相同的自定义休假项‘{Name}’",
     "SE:AutoAddItemNameContainsAdd": "不能将自定义班次‘{Name}’设置为自动识别加班",
-    "SE:InvalidStaffAccount": "员工账号‘{StaffAccount}’格式不正确"
+    "SE:InvalidStaffAccount": "员工账号‘{StaffAccount}’格式不正确",
+    "SE:StoreNotFound": "未找到门店信息",
+    "SE:InvalidUploadDate": "无法上传此日期的排班信息",
+    "SE:NoPersonSchedule": "没有需要排班的员工",
+    "SE:NoEmployeeInStore": "门店内没有员工",
+    "SE:ArrangedStaffNotFoundInStore": "部分员工不在门店内：{StaffNames}"
   }
 }

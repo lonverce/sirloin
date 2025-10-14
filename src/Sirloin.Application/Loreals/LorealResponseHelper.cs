@@ -2,6 +2,7 @@
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Volo.Abp;
 
 namespace Sirloin.Loreals
 {
@@ -27,7 +28,7 @@ namespace Sirloin.Loreals
 
             if (r.ErrorCode != 0)
             {
-                throw new LorealException($"API调用异常 [{r.ErrorCode}] {r.ReturnMessage}");
+                throw new UserFriendlyException(r.ReturnMessage, code: SirloinErrorCodes.LorealApiError, details: $"上游错误码：{r.ErrorCode}");
             }
 
             return r;
@@ -69,7 +70,7 @@ namespace Sirloin.Loreals
 
             if (r.ErrorCode != 0)
             {
-                throw new LorealException($"API调用异常 [{r.ErrorCode}] {r.ReturnMessage}");
+                throw new UserFriendlyException(r.ReturnMessage, code: SirloinErrorCodes.LorealApiError, details: $"上游错误码：{r.ErrorCode}");
             }
 
             var rawData = r.Data ?? throw new LorealException("LorealApiResult.Data is null.");
@@ -86,7 +87,7 @@ namespace Sirloin.Loreals
 
             if (r.ErrorCode != 0)
             {
-                throw new LorealException($"API调用异常({r.ErrorCode}) {r.ReturnMessage}");
+                throw new UserFriendlyException(r.ReturnMessage, code: SirloinErrorCodes.LorealApiError, details: $"上游错误码：{r.ErrorCode}");
             }
 
             var rawData = r.Data ?? throw new LorealException("LorealApiResult.Data is null.");

@@ -9,23 +9,17 @@ using Volo.Abp;
 
 namespace Sirloin.WorkSchedules.Steps;
 
-public class StoreStepState(IServiceProvider serviceProvider, ILogger<StoreStepState> logger): StepState<LorealImportStepContext>
+public class StoreStepState(IServiceProvider serviceProvider, ILogger<StoreStepState> logger, LorealClient lorealClient) : StepState<LorealImportStepContext>
 {
     public override async Task<StepState<LorealImportStepContext>> DoNextAsync(LorealImportStepContext context, CancellationToken token = default)
     {
         var allStore = context.AllStores ?? throw new InvalidOperationException("context.AllStores is null");
 
-        var store = allStore.FirstOrDefault(s => s.Id == context.StoreId && s.Brand == context.Brand);
-        
-        if (store is null)
-        {
-            throw new BusinessException(SirloinErrorCodes.StoreNotFound);
-        }
-
+        var store = allStore.FirstOrDefault(s => s.Id == context.StoreId && s.Brand == context.Brand) ?? throw new BusinessException(SirloinErrorCodes.StoreNotFound);
         context.Store = store;
 
         // 5. 确认排班门店
-        var response = await context.Client.ArrangeStoreAsync(new StoreArrangementRequest
+        var response = await lorealClient.ArrangeStoreAsync(new StoreArrangementRequest
         {
             StaffId = context.Account,
             Year = context.Year,

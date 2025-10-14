@@ -37,7 +37,7 @@ public class UpdateEmployeeRestTimeRequest : StoreArrangementRequest
 {
     public required string[] InWorkStaffs { get; set; }
 
-    public required int[] PromotionDays { get; set; }
+    public required LorealWeekdayDto[] PromotionDays { get; set; }
         
     public required Step6FreeDayDto[] FreeDays { get; set; }
 }

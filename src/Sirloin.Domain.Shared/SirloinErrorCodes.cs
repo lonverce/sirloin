@@ -45,4 +45,14 @@ public static class SirloinErrorCodes
     public const string InvalidStaffAccount = "SE:InvalidStaffAccount";
     
     public const string StoreNotFound = "SE:StoreNotFound";
+
+    public const string InvalidUploadDate = "SE:InvalidUploadDate";
+
+    public const string NoPersonSchedule = "SE:NoPersonSchedule";
+
+    public const string NoEmployeeInStore = "SE:NoEmployeeInStore";
+
+    public const string ArrangedStaffNotFoundInStore = "SE:ArrangedStaffNotFoundInStore";
+
+    public const string LorealApiError = "SE:LorealApiError";
 }

@@ -19,15 +19,13 @@ public class LorealImportStepContext
 
     public required IReadOnlyDictionary<string, IReadOnlyList<int>> OffDayOfPersons { get; init; }
 
-    public required LorealClient Client { get; init; }
-
     public LorealStoreDto[]? AllStores { get; set; }
 
     public LorealStoreDto? Store { get; set; }
 
     public StoreArrangementResponse? StoreArrangement { get; set; }
 
-    public int[]? PromotionDays { get; set; }
+    public LorealWeekdayDto[]? PromotionDays { get; set; }
 
     public EmployeeOffDayResponse? OffDayResponse { get; set; }
 

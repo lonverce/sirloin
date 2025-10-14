@@ -195,10 +195,12 @@ public class LorealClient
     public async Task<EmployeeOffDayResponse> UpdatePromotionDayAsync(UpdatePromotionDayRequest request,
         CancellationToken cancellation = default)
     {
-        if (request.DayList.Length > 0)
+        var pList = GetPList(request.PromotionDayList, request.Year, request.Month);
+        if(pList.Length > 0)
         {
             throw new LorealException("当前促销日列表有值");
         }
+
         var req = new
         {
             cid = request.StaffId,
@@ -207,7 +209,7 @@ public class LorealClient
             year = request.Year.ToString(),
             month = request.Month.ToString(),
             employees = string.Join(Delimiter, request.InWorkStaffs),
-            step4Data = string.Join(Delimiter, request.DayList)
+            step4Data = string.Join(Delimiter, pList)
         };
 
         using var response = await _http.PostAsJsonAsync(Step4Url, req, SerializerOptions, cancellation);
@@ -260,7 +262,7 @@ public class LorealClient
             year = request.Year.ToString(),
             month = request.Month.ToString(),
             employees = string.Join(Delimiter, request.InWorkStaffs),
-            promotionDay = string.Join(Delimiter, request.PromotionDays),
+            promotionDay = string.Join(Delimiter, GetPList(request.PromotionDays, request.Year, request.Month)),
             step6FreeDays = JsonSerializer.Serialize(request.FreeDays)
         };
 
@@ -309,5 +311,15 @@ public class LorealClient
     private static string SerializeArrangeItems(IReadOnlyCollection<EmployeeArrangeItem> items)
     {
         return string.Join("|", items.AsEnumerable());
+    }
+
+    private static int[] GetPList(LorealWeekdayDto[] promotionDays, int year, int month)
+    {
+        return promotionDays
+            .Where(p => p.Year == year && p.Month == month)
+            .Select((p, i) => new { day = i + 1, config = p })
+            .Where(p => p.config.Selected)
+            .Select(p => p.day)
+            .ToArray()!;
     }
 }

@@ -10,7 +10,7 @@ using Volo.Abp;
 
 namespace Sirloin.WorkSchedules.Steps;
 
-public class AdditionalStepState(IServiceProvider serviceProvider, ILogger<AdditionalStepState> logger) : StepState<LorealImportStepContext>
+public class AdditionalStepState(IServiceProvider serviceProvider, ILogger<AdditionalStepState> logger, LorealClient lorealClient) : StepState<LorealImportStepContext>
 {
     public override async Task<StepState<LorealImportStepContext>> DoNextAsync(LorealImportStepContext context, CancellationToken token = default)
     {
@@ -30,7 +30,7 @@ public class AdditionalStepState(IServiceProvider serviceProvider, ILogger<Addit
             dic[employee.Id] = [.. personalOffDayList.Select(d => d.ToString())];
         }
 
-        var response = await context.Client.AddStep1CommitAsync(new AddStep1CommitRequest
+        var response = await lorealClient.AddStep1CommitAsync(new AddStep1CommitRequest
         {
             StaffId = context.Account,
             Year = context.Year,
@@ -40,7 +40,7 @@ public class AdditionalStepState(IServiceProvider serviceProvider, ILogger<Addit
             Data = dic
         }, token);
 
-        var preArrangement = await context.Client.AddStep2CommitAsync(new AddStep2CommitRequest
+        var preArrangement = await lorealClient.AddStep2CommitAsync(new AddStep2CommitRequest
         {
             StaffId = context.Account,
             Year = context.Year,

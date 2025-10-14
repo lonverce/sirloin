@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging;
 using Sirloin.Core;
 using Sirloin.Loreals;
 using Volo.Abp;
-using Volo.Abp.Application.Dtos;
 using Volo.Abp.Users;
 using Volo.Abp.Validation;
 
@@ -17,6 +16,8 @@ namespace Sirloin.Arrangements;
 [UsedImplicitly]
 public class ArrangementAppService(IArrangementRepository repository) : SirloinAppService, IArrangementAppService
 {
+    private LorealClient LorealClient => LazyServiceProvider.LazyGetRequiredService<LorealClient>();
+
     public async Task<List<ArrangementListDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var q = await repository.GetQueryableAsync();
@@ -40,10 +41,6 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
             return;
         }
         
-        // if (!arrangement.Disabled)
-        // {
-        //     throw new BusinessException(SirloinErrorCodes.DoNotDeleteActivatedArrangement);
-        // }
         await repository.DeleteAsync(arrangement, false, cancellationToken);
     }
 
@@ -71,7 +68,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         
         var currentStores = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         
-        await foreach (var (store, preArrangement) in LorealHelper.GetBasicAsync(staffAccount, now, cancellationToken))
+        await foreach (var (store, preArrangement) in LorealClient.GetBasicAsync(staffAccount, now, cancellationToken))
         {
             using var innerScope = Logger.BeginScope(new Dictionary<string, object>()
             {

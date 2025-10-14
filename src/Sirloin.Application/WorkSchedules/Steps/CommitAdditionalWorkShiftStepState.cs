@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Sirloin.WorkSchedules.Steps;
 
-public class CommitAdditionalWorkShiftStepState(IServiceProvider serviceProvider, ILogger<CommitAdditionalWorkShiftStepState> logger) : CommitStepState
+public class CommitAdditionalWorkShiftStepState(IServiceProvider serviceProvider, ILogger<CommitAdditionalWorkShiftStepState> logger, LorealClient lorealClient) : CommitStepState
 {
     public override async Task<StepState<LorealImportStepContext>> DoNextAsync(LorealImportStepContext context, CancellationToken token = default)
     {
@@ -16,7 +16,7 @@ public class CommitAdditionalWorkShiftStepState(IServiceProvider serviceProvider
         // 9.根据Excel中的数据, 修改排班日历
         var workShift = BuildWorkShift(context);
 
-        await context.Client.CommitWorkShiftAsync(new CommitWorkShiftRequest
+        await lorealClient.CommitWorkShiftAsync(new CommitWorkShiftRequest
         {
             StaffId = context.Account,
             Year = context.Year,
