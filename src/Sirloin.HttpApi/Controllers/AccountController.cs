@@ -7,7 +7,7 @@ using Sirloin.Sessions;
 
 namespace Sirloin.Controllers;
 
-[Authorize(Roles = SirloinSessionConst.AdminRole)]
+[Authorize(Roles = SirloinSessionConst.AdminRole, AuthenticationSchemes = "LocalAdmin,Bearer")]
 [Route("/admin-api/accounts")]
 public class AccountController(IAccountAppService appService) : SirloinController
 {

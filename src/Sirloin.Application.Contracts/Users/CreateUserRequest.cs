@@ -17,6 +17,4 @@ public class CreateUserRequest
     
     [RegularExpression(SirloinUserConst.StaffAccountRegexPattern)]
     public required string StaffAccount { get; set; }
-    
-    public bool? Disabled { get; set; }
 }

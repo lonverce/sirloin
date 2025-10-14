@@ -4,16 +4,15 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sirloin.Sessions;
-using Sirloin.Users;
 
 namespace Sirloin.Controllers;
 
-[Authorize(Roles = SirloinSessionConst.AdminRole)]
+[Authorize(Roles = SirloinSessionConst.AdminRole, AuthenticationSchemes = "LocalAdmin,Bearer")]
 [Route("admin-api/users")]
 public class UserController(IUserAppService appService) : SirloinController
 {
     [HttpPost]
-    public async Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
+    public async Task<UserDto> CreateAsync([FromBody]CreateUserRequest request, CancellationToken cancellationToken = default)
     {
         return await appService.CreateAsync(request, cancellationToken);
     }

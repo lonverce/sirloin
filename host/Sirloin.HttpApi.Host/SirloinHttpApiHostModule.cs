@@ -1,22 +1,26 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using Sirloin.EntityFrameworkCore;
+using Sirloin.Infrastructures;
+using Sirloin.Middlewares;
+using Sirloin.Sessions;
+using StackExchange.Redis;
+using Swashbuckle.AspNetCore.SwaggerGen;
 using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Cors;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.IdentityModel.Tokens;
-using Sirloin.EntityFrameworkCore;
-using StackExchange.Redis;
-using Microsoft.OpenApi.Models;
-using Sirloin.Infrastructures;
-using Sirloin.Sessions;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Authentication.JwtBearer;
 using Volo.Abp.AspNetCore.Serilog;
@@ -32,8 +36,6 @@ using Volo.Abp.MultiTenancy;
 using Volo.Abp.Swashbuckle;
 using Volo.Abp.VirtualFileSystem;
 using SessionOptions = Sirloin.Sessions.SessionOptions;
-using Microsoft.AspNetCore.Hosting;
-using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace Sirloin;
 
@@ -120,7 +122,8 @@ public class SirloinHttpApiHostModule : AbpModule
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = publicKey
                 };
-            });
+            })
+            .AddScheme<AuthenticationSchemeOptions, LocalAdminAuthHandler>("LocalAdmin", options => { }); ;
 
         Configure<AbpDistributedCacheOptions>(options =>
         {
@@ -149,7 +152,6 @@ public class SirloinHttpApiHostModule : AbpModule
                     .AllowCredentials();
             });
         });
-
         context.Services.AddSingleton<ISessionVerifyCodeGenerator, VerifyCodeGenerator>();
         context.Services.AddSingleton<ISessionVerifyCodeSender, VerifyCodeEmailSender>();
         context.Services.AddSingleton<ISessionJwtBuilder, SessionJwtBuilder>();

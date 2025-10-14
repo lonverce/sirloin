@@ -1,11 +1,12 @@
-using System;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Sirloin.Sessions;
 using Sirloin.Users;
+using System;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
 using Volo.Abp.Security.Claims;
 
 namespace Sirloin.Infrastructures;
@@ -91,5 +92,19 @@ public class SessionJwtBuilder : ISessionJwtBuilder
 
         // 5. 生成 Token
         return _jwtSecurityTokenHandler.WriteToken(tokenDescriptor);
+    }
+
+    public ClaimsIdentity CreateForLocalAdmin()
+    {
+        var createdAt = DateTimeOffset.Now;
+
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, Guid.Empty.ToString("D")),
+            new Claim(ClaimTypes.Name, "LocalAdmin"),
+            new Claim(ClaimTypes.Role, SirloinSessionConst.AdminRole),
+        };
+
+        return new ClaimsIdentity(claims, JwtBearerDefaults.AuthenticationScheme, ClaimTypes.NameIdentifier, ClaimTypes.Role);
     }
 }
