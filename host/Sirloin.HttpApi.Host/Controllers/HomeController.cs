@@ -9,4 +9,10 @@ public class HomeController : AbpController
     {
         return Redirect("~/swagger");
     }
+
+    [HttpGet("/health")]
+    public ActionResult HealthCheck()
+    {
+        return Ok("Sirloin");
+    }
 }
