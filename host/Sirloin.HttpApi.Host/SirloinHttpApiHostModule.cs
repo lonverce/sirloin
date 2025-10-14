@@ -186,8 +186,8 @@ public class SirloinHttpApiHostModule : AbpModule
         var rsa = RSA.Create();
         rsa.ImportFromPem(publicKeyPem.ToCharArray());
         var publicKey = new RsaSecurityKey(rsa);
-        const string issuer = "https://sirloin.com";
-        const string audience = "Sirloin";
+        const string issuer = "https://identity.sirloin.work";
+        const string audience = "api.sirloin";
         
         Configure<SessionJwtOptions>(options =>
         {
