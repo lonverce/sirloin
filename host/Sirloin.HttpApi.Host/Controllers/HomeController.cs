@@ -1,13 +1,20 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Hosting;
 using Volo.Abp.AspNetCore.Mvc;
 
 namespace Sirloin.Controllers;
 
 public class HomeController : AbpController
 {
-    public ActionResult Index()
+    public ActionResult Index(IWebHostEnvironment env)
     {
-        return Redirect("~/swagger");
+        if (env.IsDevelopment())
+        {
+            return Redirect("~/swagger");
+        }
+
+        return Ok("Sirloin");
     }
 
     [HttpGet("/health")]
