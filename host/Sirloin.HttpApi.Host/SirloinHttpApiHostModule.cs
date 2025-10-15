@@ -80,21 +80,15 @@ public class SirloinHttpApiHostModule : AbpModule
 
         string issuer = configuration["Auth:Issuer"] ?? throw new InvalidOperationException("未配置Auth:Issuer");
         string audience = configuration["Auth:Audience"] ?? throw new InvalidOperationException("未配置Auth:Audience");
-        string privateKeyFile = configuration["Auth:PrivateKeyFile"] ?? throw new InvalidOperationException("未配置Auth:PrivateKeyFile");
-        string publicKeyFile = configuration["Auth:PublicKeyFile"] ?? throw new InvalidOperationException("未配置Auth:PublicKeyFile");
-
-        if (!File.Exists(privateKeyFile))
-        {
-            throw new InvalidOperationException($"私钥文件不存在: {privateKeyFile}");
-        }
-        if (!File.Exists(publicKeyFile))
-        {
-            throw new InvalidOperationException($"公钥文件不存在: {publicKeyFile}");
-        }
-
+        
         Configure<SessionJwtOptions>(options =>
         {
-            var privateKeyPem = File.ReadAllText(privateKeyFile);
+            if (!File.Exists(ConfigPaths.JwtPrivateKeyPath))
+            {
+                throw new InvalidOperationException($"私钥文件不存在: {ConfigPaths.JwtPrivateKeyPath}");
+            }
+
+            var privateKeyPem = File.ReadAllText(ConfigPaths.JwtPrivateKeyPath);
             options.PrivateKey = privateKeyPem;
             options.Issuer = issuer;
             options.Audience = audience;
@@ -103,7 +97,12 @@ public class SirloinHttpApiHostModule : AbpModule
         context.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddAbpJwtBearer(options =>
             {
-                var publicKeyPem = File.ReadAllText(publicKeyFile);
+                if (!File.Exists(ConfigPaths.JwtPublicKeyPath))
+                {
+                    throw new InvalidOperationException($"公钥文件不存在: {ConfigPaths.JwtPublicKeyPath}");
+                }
+
+                var publicKeyPem = File.ReadAllText(ConfigPaths.JwtPublicKeyPath);
                 var rsa = RSA.Create();
                 rsa.ImportFromPem(publicKeyPem.ToCharArray());
                 var publicKey = new RsaSecurityKey(rsa);

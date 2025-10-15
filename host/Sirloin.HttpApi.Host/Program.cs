@@ -15,10 +15,14 @@ Log.Logger = new LoggerConfiguration()
 #endif
     .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+    .MinimumLevel.Override("Volo.Abp", LogEventLevel.Warning)
     .Enrich.FromLogContext()
-#if !DEBUG
-    .WriteTo.Async(c => c.File("Logs/logs.txt"))
-#endif
+    .WriteTo.Async(c => c.File(ConfigPaths.LogFilePath, 
+        fileSizeLimitBytes: 1024 * 1024 * 8, 
+        rollingInterval: RollingInterval.Hour, 
+        rollOnFileSizeLimit: true,
+        retainedFileCountLimit: 72
+        ))
     .WriteTo.Async(c => c.Console(theme: AnsiConsoleTheme.Code))
     .CreateLogger();
 
@@ -26,7 +30,7 @@ try
 {
     Log.Information("Starting web host.");
     var builder = WebApplication.CreateBuilder(args);
-    builder.Host.AddAppSettingsSecretsJson()
+    builder.Host.AddAppSettingsSecretsJson(path: ConfigPaths.SecertsPath, optional: false)
         .UseAutofac()
         .UseSerilog();
     await builder.AddApplicationAsync<SirloinHttpApiHostModule>();
