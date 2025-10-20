@@ -1,3 +1,5 @@
+using Medallion.Threading;
+using Medallion.Threading.Redis;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
@@ -28,6 +30,7 @@ using Volo.Abp.Auditing;
 using Volo.Abp.Autofac;
 using Volo.Abp.Caching;
 using Volo.Abp.Caching.StackExchangeRedis;
+using Volo.Abp.DistributedLocking;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.MySQL;
 using Volo.Abp.Localization;
@@ -46,6 +49,7 @@ namespace Sirloin;
     typeof(AbpAspNetCoreAuthenticationJwtBearerModule),
     typeof(AbpAutofacModule),
     typeof(AbpCachingStackExchangeRedisModule),
+    typeof(AbpDistributedLockingModule),
     typeof(AbpEntityFrameworkCoreMySQLModule),
     typeof(AbpAspNetCoreSerilogModule),
     typeof(AbpSwashbuckleModule)
@@ -132,6 +136,17 @@ public class SirloinHttpApiHostModule : AbpModule
         var dataProtectionBuilder = context.Services.AddDataProtection().SetApplicationName("Sirloin");
         var redis = ConnectionMultiplexer.Connect(configuration["Redis:Configuration"]!);
         dataProtectionBuilder.PersistKeysToStackExchangeRedis(redis, "Sirloin-Protection-Keys");
+
+        context.Services.AddSingleton<IDistributedLockProvider>(sp =>
+        {
+            return new
+                RedisDistributedSynchronizationProvider(redis.GetDatabase());
+        });
+
+        Configure<AbpDistributedLockOptions>(options =>
+        {
+            options.KeyPrefix = "Sirloin";
+        });
 
         context.Services.AddCors(options =>
         {

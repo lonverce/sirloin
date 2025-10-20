@@ -315,11 +315,10 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
     {
         arrangement.StoreName = store.Name;
         
-        arrangement.SetStaffs(preArrangement.StaffArrangements
+        arrangement.SetStaffs([.. preArrangement.StaffArrangements
             .DistinctBy(sa => sa.StaffId)
             .OrderBy(sa => sa.StaffId)
-            .Select(sa => new Staff(sa.StaffId, sa.StaffName))
-            .ToList());
+            .Select(sa => new Staff(sa.StaffId, sa.StaffName))]);
         
         var existedBaseItemDic = arrangement.BaseItems
             .ToDictionary(item => item.ExternalId);
@@ -357,5 +356,4 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         arrangement.Disabled = false;
         await repository.UpdateAsync(arrangement, true, token);
     }
-
 }

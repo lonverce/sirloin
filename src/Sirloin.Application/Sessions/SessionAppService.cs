@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Sirloin.Accounts;
 using Sirloin.Users;
 using Volo.Abp;
+using Volo.Abp.DistributedLocking;
 using Volo.Abp.Domain.Entities;
 
 namespace Sirloin.Sessions;
@@ -20,7 +21,9 @@ public class SessionAppService : SirloinAppService, ISessionAppService
     protected virtual SessionOptions SessionOptions => LazyServiceProvider.LazyGetRequiredService<IOptions<SessionOptions>>().Value;
     
     protected virtual ISessionJwtBuilder SessionJwtBuilder => LazyServiceProvider.LazyGetRequiredService<ISessionJwtBuilder>();
-    
+
+    protected virtual IAbpDistributedLock DistributedLock => LazyServiceProvider.LazyGetRequiredService<IAbpDistributedLock>();
+
     public async Task<VerifyingSessionDto> CreateByAdminAsync(
         CreateSessionByAdminRequest request, 
         CancellationToken cancellationToken = default)
@@ -67,9 +70,33 @@ public class SessionAppService : SirloinAppService, ISessionAppService
         {
             throw new BusinessException(SirloinErrorCodes.AccountDisabled);
         }
-        
-        var verifyCode = await VerifyCodeGenerator.GenerateAsync(cancellationToken);
+
         var now = Clock.Now;
+        var opt = SessionOptions;
+
+        if (opt.LimitPerDay <= await SessionRepository.CountRecentVerifyingSessionAsync(account.Id, now.AddDays(-1), cancellationToken))
+        {
+            throw new BusinessException(SirloinErrorCodes.EmailLimitPerDayExceed);
+        }
+
+        if (opt.LimitPerHour <= await SessionRepository.CountRecentVerifyingSessionAsync(account.Id, now.AddHours(-1), cancellationToken))
+        {
+            throw new BusinessException(SirloinErrorCodes.EmailLimitPerHourExceed);
+        }
+
+        if(opt.LimitPerMinute <= await SessionRepository.CountRecentVerifyingSessionAsync(account.Id, now.AddMinutes(-1), cancellationToken))
+        {
+            throw new BusinessException(SirloinErrorCodes.EmailLimitPerMinuteExceed);
+        }
+
+        await using var locker = await DistributedLock.TryAcquireAsync($"EmailLogin:{account.Id}", cancellationToken: cancellationToken);
+
+        if(locker is null)
+        {
+            throw new BusinessException(SirloinErrorCodes.EmailLimitPerMinuteExceed);
+        }
+
+        var verifyCode = await VerifyCodeGenerator.GenerateAsync(cancellationToken);
         
         var session = new SirloinSession(GuidGenerator.Create(), SirloinSessionConst.UserRole)
         {

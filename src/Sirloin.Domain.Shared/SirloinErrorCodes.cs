@@ -55,4 +55,10 @@ public static class SirloinErrorCodes
     public const string ArrangedStaffNotFoundInStore = "SE:ArrangedStaffNotFoundInStore";
 
     public const string LorealApiError = "SE:LorealApiError";
+
+    public const string EmailLimitPerDayExceed = "SE:EmailLimitPerDayExceed";
+
+    public const string EmailLimitPerHourExceed = "SE:EmailLimitPerHourExceed";
+
+    public const string EmailLimitPerMinuteExceed = "SE:EmailLimitPerMinuteExceed";
 }
