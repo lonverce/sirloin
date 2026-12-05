@@ -7,6 +7,12 @@ using Serilog.Events;
 using Serilog.Sinks.SystemConsole.Themes;
 using Sirloin;
 
+var builder = WebApplication.CreateBuilder(args);
+if (builder.Environment.IsDevelopment())
+{
+    ConfigPaths.UseDevelopmentDirectory(builder.Environment.ContentRootPath);
+}
+
 Log.Logger = new LoggerConfiguration()
 #if DEBUG
     .MinimumLevel.Debug()
@@ -29,8 +35,7 @@ Log.Logger = new LoggerConfiguration()
 try
 {
     Log.Information("Starting web host.");
-    var builder = WebApplication.CreateBuilder(args);
-    builder.Host.AddAppSettingsSecretsJson(path: ConfigPaths.SecertsPath, optional: false)
+    builder.Host.AddAppSettingsSecretsJson(path: ConfigPaths.SecertsPath, optional: true)
         .UseAutofac()
         .UseSerilog();
     await builder.AddApplicationAsync<SirloinHttpApiHostModule>();

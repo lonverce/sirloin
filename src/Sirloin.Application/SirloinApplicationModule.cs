@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Sirloin.Sessions;
-using Volo.Abp.AutoMapper;
+using Volo.Abp.Mapperly;
 using Volo.Abp.Modularity;
 using Volo.Abp.Application;
 using Sirloin.Loreals;
@@ -11,17 +11,14 @@ namespace Sirloin;
     typeof(SirloinDomainModule),
     typeof(SirloinApplicationContractsModule),
     typeof(AbpDddApplicationModule),
-    typeof(AbpAutoMapperModule)
+    typeof(AbpMapperlyModule)
     )]
 public class SirloinApplicationModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
-        context.Services.AddAutoMapperObjectMapper<SirloinApplicationModule>();
-        Configure<AbpAutoMapperOptions>(options =>
-        {
-            options.AddMaps<SirloinApplicationModule>(validate: true);
-        });
+        context.Services.AddMapperlyObjectMapper<SirloinApplicationModule>();
+
         Configure<SessionOptions>(options =>
         {
             options.SessionExpirationInMinutes = SirloinSessionConst.DefaultExpirationMinutes;

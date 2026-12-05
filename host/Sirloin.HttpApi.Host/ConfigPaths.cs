@@ -5,6 +5,15 @@ namespace Sirloin;
 
 public static class ConfigPaths
 {
+    public static void UseDevelopmentDirectory(string contentRootPath)
+    {
+        var configBase = Path.Combine(contentRootPath, ".local");
+        SecertsPath = Path.Combine(configBase, "appsettings.secrets.json");
+        JwtPublicKeyPath = Path.Combine(configBase, "public.pem");
+        JwtPrivateKeyPath = Path.Combine(configBase, "private_pkcs8.pem");
+        LogFilePath = Path.Combine(configBase, "logs", "log.txt");
+    }
+
     public static string SecertsPath { get; set; }
 
     public static string JwtPublicKeyPath { get; set; }
