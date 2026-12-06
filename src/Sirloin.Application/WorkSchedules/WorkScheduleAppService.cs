@@ -1,7 +1,7 @@
 namespace Sirloin.WorkSchedules;
 
 [UsedImplicitly]
-public class WorkScheduleAppService : SirloinAppService, IWorkScheduleAppService
+public class WorkScheduleAppService(IUserAppService userAppService) : SirloinAppService, IWorkScheduleAppService
 {
     private LoginStepState LoginStepState => LazyServiceProvider.LazyGetRequiredService<LoginStepState>();
 
@@ -25,7 +25,7 @@ public class WorkScheduleAppService : SirloinAppService, IWorkScheduleAppService
         }
 
         var currentUserId = CurrentUser.GetId();
-        var userInfo = await UserRepository.GetAsync(currentUserId, true, cancellationToken);
+        var userInfo = await userAppService.GetAsync(currentUserId, cancellationToken);
         var staffAccount = userInfo.StaffAccount;
 
         var context = new LorealImportStepContext

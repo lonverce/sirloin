@@ -1,12 +1,20 @@
 namespace Sirloin.Accounts;
 
 [UsedImplicitly]
-public class AccountAppService : SirloinAppService, IAccountAppService
+public class AccountAppService(IEntityCache<SirloinAccountCacheItem, Guid> accountCache)
+    : SirloinAppService, IAccountAppService
 {
     public async Task<AccountDto> GetAsync(Guid accountId, CancellationToken cancellationToken = default)
     {
-        var account = await AccountRepository.GetAsync(accountId, true, cancellationToken);
-        return ObjectMapper.Map<SirloinAccount, AccountDto>(account);
+        if (HasTransactionalUnitOfWork)
+        {
+            var account = await AccountRepository.GetAsync(accountId, cancellationToken: cancellationToken);
+            return ObjectMapper.Map<SirloinAccount, AccountDto>(account);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var cachedAccount = await accountCache.GetAsync(accountId);
+        return ObjectMapper.Map<SirloinAccountCacheItem, AccountDto>(cachedAccount);
     }
 
     public async Task<AccountDto> DisableAsync(Guid accountId, CancellationToken cancellationToken = default)

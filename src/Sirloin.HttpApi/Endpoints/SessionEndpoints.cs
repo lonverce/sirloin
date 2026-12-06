@@ -2,13 +2,27 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using Sirloin.Sessions;
+using Microsoft.AspNetCore.Routing;
 
-namespace Sirloin.Controllers;
+namespace Sirloin.Endpoints;
 
-public class SessionController(ISessionAppService sessionAppService) : SirloinController
+internal static class SessionEndpoints
 {
+    internal static void Map(RouteGroupBuilder adminApi, RouteGroupBuilder userApi)
+    {
+        var adminSessions = adminApi.MapGroup("/sessions").WithTags("Session").AllowAnonymous();
+        var userSessions = userApi.MapGroup("/sessions").WithTags("Session").AllowAnonymous();
+
+        adminSessions.MapPost("", CreateByAdminAsync);
+        userSessions.MapPost("", CreateByUserAsync);
+        adminSessions.MapPost("/{id}/verification", VerifyAsync);
+        userSessions.MapPost("/{id}/verification", VerifyAsync);
+    }
+
     /// <summary>
     /// 向管理员邮箱申请登录验证码。
     /// </summary>
@@ -16,20 +30,20 @@ public class SessionController(ISessionAppService sessionAppService) : SirloinCo
     /// 匿名调用。邮箱必须与服务器配置的管理员邮箱匹配，比较忽略大小写，验证码发往该配置地址。申请成功只创建待验证会话。保存返回的 id，在 POST /admin-api/sessions/{id}/verification 提交邮箱验证码。邮箱不匹配返回 SE:InvalidAdminAccountOrPassword。邮件发送失败时不要使用本次会话继续验证。
     /// </remarks>
     /// <param name="request">仅提交管理员邮箱。调试环境可能通过服务端日志提供验证码，正常环境由邮件投递。</param>
+    /// <param name="sessionAppService">登录会话应用服务。</param>
     /// <param name="cancellationToken">服务端请求取消信号。</param>
     /// <response code="200">返回待验证会话、会话 ID 和验证码截止时间。</response>
     /// <response code="400">请求体格式或邮箱字段无效。</response>
     /// <response code="403">邮箱与配置不匹配，或验证码邮件发送失败。</response>
-    [AllowAnonymous]
-    [HttpPost("/admin-api/sessions")]
-    public async Task<VerifyingSessionDto> CreateByAdminAsync(
-        [FromBody]CreateSessionByAdminRequest request, 
+    private static async Task<VerifyingSessionDto> CreateByAdminAsync(
+        [FromServices] ISessionAppService sessionAppService,
+        [FromBody] CreateSessionByAdminRequest request,
         CancellationToken cancellationToken = default)
     {
         var session = await sessionAppService.CreateByAdminAsync(request, cancellationToken);
         return session;
     }
-    
+
     /// <summary>
     /// 向普通用户的账户邮箱申请登录验证码。
     /// </summary>
@@ -37,14 +51,14 @@ public class SessionController(ISessionAppService sessionAppService) : SirloinCo
     /// 匿名调用。使用管理员开户时绑定的已启用邮箱。发码受每分钟、每小时和每日的服务器配置限制，收到 SE:EmailLimitPerMinuteExceed、SE:EmailLimitPerHourExceed 或 SE:EmailLimitPerDayExceed 后应等待对应窗口，避免反复申请。申请成功后，将返回的 id 用于 POST /user-api/sessions/{id}/verification。
     /// </remarks>
     /// <param name="request">只提交普通用户已开户的邮箱。服务端转为小写查找账户。</param>
+    /// <param name="sessionAppService">登录会话应用服务。</param>
     /// <param name="cancellationToken">服务端请求取消信号。</param>
     /// <response code="200">返回待验证会话、会话 ID 和验证码截止时间。</response>
     /// <response code="400">请求体格式或邮箱字段无效。</response>
     /// <response code="403">账户未找到或禁用、发送频率超限，或验证码邮件发送失败。</response>
-    [AllowAnonymous]
-    [HttpPost("/user-api/sessions")]
-    public async Task<VerifyingSessionDto> CreateByUserAsync(
-        [FromBody]CreateSessionByUserRequest request, 
+    private static async Task<VerifyingSessionDto> CreateByUserAsync(
+        [FromServices] ISessionAppService sessionAppService,
+        [FromBody] CreateSessionByUserRequest request,
         CancellationToken cancellationToken = default)
     {
         var session = await sessionAppService.CreateByUserAsync(request, cancellationToken);
@@ -59,19 +73,19 @@ public class SessionController(ISessionAppService sessionAppService) : SirloinCo
     /// </remarks>
     /// <param name="id">验证码申请响应中的站内会话 GUID，与邮箱收到的验证码属于同一次申请。</param>
     /// <param name="request">提交邮箱收到的验证码字符串。</param>
+    /// <param name="sessionAppService">登录会话应用服务。</param>
     /// <param name="cancellationToken">服务端请求取消信号。</param>
     /// <response code="200">返回验证结果：success 为字符串 true 时附带 JWT，为字符串 false 时附带剩余可尝试次数。</response>
     /// <response code="400">请求体格式错误，或会话 ID 格式无效。</response>
     /// <response code="403">验证码过期、尝试次数超限、会话状态不允许验证，或普通账户已被禁用。</response>
     /// <response code="404">该会话不存在，或该会话不属于邮箱验证方式。</response>
-    [AllowAnonymous]
-    [HttpPost("/user-api/sessions/{id}/verification")]
-    [HttpPost("/admin-api/sessions/{id}/verification")]
-    public async Task<SessionVerifyResult> VerifyAsync(
-        [FromRoute]Guid id,
-        [FromBody]SessionVerifyRequest request,
+    private static async Task<Ok<SessionVerifyResult>> VerifyAsync(
+        [FromServices] ISessionAppService sessionAppService,
+        [FromRoute] Guid id,
+        [FromBody] SessionVerifyRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await sessionAppService.VerifyAsync(id, request, cancellationToken);
+        var result = await sessionAppService.VerifyAsync(id, request, cancellationToken);
+        return TypedResults.Ok<SessionVerifyResult>(result);
     }
 }

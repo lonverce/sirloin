@@ -1,7 +1,10 @@
 namespace Sirloin.Arrangements;
 
 [UsedImplicitly]
-public class ArrangementAppService(IArrangementRepository repository) : SirloinAppService, IArrangementAppService
+public class ArrangementAppService(
+    IArrangementRepository repository,
+    IEntityCache<ArrangementCacheItem, Guid> arrangementCache,
+    IUserAppService userAppService) : SirloinAppService, IArrangementAppService
 {
     private LorealClient LorealClient => LazyServiceProvider.LazyGetRequiredService<LorealClient>();
 
@@ -16,8 +19,22 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
 
     public async Task<ArrangementDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var arrangement = await repository.GetAsync(id, true, cancellationToken);
-        return ObjectMapper.Map<Arrangement, ArrangementDto>(arrangement);
+        if (HasTransactionalUnitOfWork)
+        {
+            var storedArrangement = await repository.GetAsync(id, cancellationToken: cancellationToken);
+            return ObjectMapper.Map<Arrangement, ArrangementDto>(storedArrangement);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var arrangement = await arrangementCache.GetAsync(id);
+
+        // 按 ID 共享的缓存命中时不会执行 EF 查询过滤器。返回数据前使用同样的用户归属规则。
+        if (DataFilter.IsEnabled<IIsSirloinUserResource>() && arrangement.SirloinUserId != (CurrentUser.Id ?? Guid.Empty))
+        {
+            throw new EntityNotFoundException<Arrangement>(id);
+        }
+
+        return ObjectMapper.Map<ArrangementCacheItem, ArrangementDto>(arrangement);
     }
 
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
@@ -39,7 +56,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         }
         
         var userId = CurrentUser.GetId();
-        var user = await UserRepository.GetAsync(userId, true, cancellationToken);
+        var user = await userAppService.GetAsync(userId, cancellationToken);
         var staffAccount = user.StaffAccount;
         using var logScope = Logger.BeginScope(new Dictionary<string, object>()
         {

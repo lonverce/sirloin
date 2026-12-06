@@ -21,7 +21,7 @@ internal sealed class BusinessOperationDocumentationFilter : IOperationFilter
         }
 
         AddErrorResponseSchemas(operation, context);
-        AddRequestExample(operation, context);
+        DocumentJsonRequest(operation, context);
     }
 
     private static void AddErrorResponseSchemas(OpenApiOperation operation, OperationFilterContext context)
@@ -54,14 +54,23 @@ internal sealed class BusinessOperationDocumentationFilter : IOperationFilter
         }
     }
 
-    private static void AddRequestExample(OpenApiOperation operation, OperationFilterContext context)
+    private static void DocumentJsonRequest(OpenApiOperation operation, OperationFilterContext context)
     {
-        if (operation.RequestBody?.Content?.TryGetValue("application/json", out var content) != true)
+        if (operation.RequestBody?.Content is not { } mediaTypes || GetBodyType(context) is not { } type)
         {
             return;
         }
 
-        var type = GetBodyType(context);
+        // 端点在授权后才校验媒体类型。API Explorer 只提供请求体类型，由此恢复原有 JSON 媒体类型的文档。
+        if (!mediaTypes.TryGetValue("application/json", out var content))
+        {
+            content = new OpenApiMediaType { Schema = context.SchemaGenerator.GenerateSchema(type, context.SchemaRepository) };
+            mediaTypes["application/json"] = content;
+        }
+
+        mediaTypes.TryAdd("text/json", new OpenApiMediaType { Schema = content.Schema });
+        mediaTypes.TryAdd("application/*+json", new OpenApiMediaType { Schema = content.Schema });
+
         if (type == typeof(SessionVerifyRequest))
         {
             content!.Example = new JsonObject { ["verifyCode"] = "123456" };

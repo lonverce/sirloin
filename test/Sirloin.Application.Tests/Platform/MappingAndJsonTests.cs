@@ -6,6 +6,7 @@ using Sirloin.Arrangements;
 using Sirloin.Sessions;
 using Sirloin.Users;
 using Shouldly;
+using Volo.Abp.Caching;
 using Volo.Abp.ObjectMapping;
 using Xunit;
 
@@ -61,6 +62,10 @@ public class MappingAndJsonTests : SirloinApplicationTestBase<SirloinApplication
         // Mapping onto an existing instance is also used by ABP's mapper contract.
         sessionDto.Role = "stale";
         _mapper.Map(session, sessionDto).Role.ShouldBe(SirloinSessionConst.UserRole);
+
+        AssertCacheRoundTrip<SirloinAccount, SirloinAccountCacheItem, AccountDto>(account);
+        AssertCacheRoundTrip<SirloinUser, SirloinUserCacheItem, UserDto>(user);
+        AssertCacheRoundTrip<SirloinSession, SirloinSessionCacheItem, SessionDto>(session);
     }
 
     [Fact]
@@ -98,6 +103,25 @@ public class MappingAndJsonTests : SirloinApplicationTestBase<SirloinApplication
         var listed = _mapper.Map<List<Arrangement>, List<ArrangementListDto>>([arrangement]);
         listed.ShouldHaveSingleItem().Disabled.ShouldBeTrue();
         listed[0].Staffs.ShouldHaveSingleItem().Name.ShouldBe("测试员工");
+
+        AssertCacheRoundTrip<Arrangement, ArrangementCacheItem, ArrangementDto>(arrangement);
+    }
+
+    private void AssertCacheRoundTrip<TEntity, TCacheItem, TDto>(TEntity entity) where TCacheItem : class
+    {
+        var serializer = GetRequiredService<IDistributedCacheSerializer>();
+        var cacheItem = _mapper.Map<TEntity, TCacheItem>(entity);
+        var bytes = serializer.Serialize(cacheItem);
+        using var cacheJson = JsonDocument.Parse(bytes);
+        foreach (var property in cacheJson.RootElement.EnumerateObject())
+        {
+            property.Name.ShouldNotBeOneOf("passwordMd5", "verifyCode", "token", "extraProperties");
+        }
+
+        var restored = serializer.Deserialize<TCacheItem>(bytes);
+        var fromCache = _mapper.Map<TCacheItem, TDto>(restored);
+        var fromEntity = _mapper.Map<TEntity, TDto>(entity);
+        JsonSerializer.Serialize(fromCache).ShouldBe(JsonSerializer.Serialize(fromEntity));
     }
 
     [Fact]

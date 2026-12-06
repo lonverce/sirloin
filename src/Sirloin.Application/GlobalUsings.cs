@@ -34,6 +34,7 @@ global using Volo.Abp.Application.Services;
 global using Volo.Abp.DependencyInjection;
 global using Volo.Abp.DistributedLocking;
 global using Volo.Abp.Domain.Entities;
+global using Volo.Abp.Domain.Entities.Caching;
 global using Volo.Abp.EventBus;
 global using Volo.Abp.Mapperly;
 global using Volo.Abp.Modularity;

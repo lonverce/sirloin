@@ -44,7 +44,8 @@ public class OfflineHttpApiModule : SirloinHttpApiHostModule
     protected override void ConfigureRedis(ServiceConfigurationContext context, IConfiguration configuration)
     {
         context.Services.RemoveAll<IDistributedCache>();
-        context.Services.AddDistributedMemoryCache();
+        context.Services.AddSingleton<TestDistributedCache>();
+        context.Services.AddSingleton<IDistributedCache>(provider => provider.GetRequiredService<TestDistributedCache>());
         context.Services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
     }
 }
@@ -57,8 +58,12 @@ public sealed class HttpHostFixture : IAsyncLifetime
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "sirloin-tests-" + Guid.NewGuid().ToString("N"));
     private readonly string _originalPublicKey = ConfigPaths.JwtPublicKeyPath;
     private readonly string _originalPrivateKey = ConfigPaths.JwtPrivateKeyPath;
+    private readonly string _environmentName;
+    private readonly Action<IServiceCollection>? _configureServices;
     private WebApplication? _app;
     private SqliteConnection? _connection;
+    public readonly DatabaseReadCounter Reads = new();
+    public TestDistributedCache Cache => _app!.Services.GetRequiredService<TestDistributedCache>();
     public HttpClient Client { get; private set; } = null!;
     public readonly Guid UserId = Guid.NewGuid();
     public readonly Guid AccountId = Guid.NewGuid();
@@ -69,6 +74,14 @@ public sealed class HttpHostFixture : IAsyncLifetime
     public readonly Guid DisabledUserId = Guid.NewGuid();
     public DateTime LastSuccessfulLoginTime { get; } = DateTime.UtcNow.Date.AddDays(-3).AddHours(8);
     public ISessionVerifyCodeSender VerifyCodeSender { get; } = Substitute.For<ISessionVerifyCodeSender>();
+
+    public HttpHostFixture() : this(Environments.Development) { }
+
+    internal HttpHostFixture(string environmentName, Action<IServiceCollection>? configureServices = null)
+    {
+        _environmentName = environmentName;
+        _configureServices = configureServices;
+    }
 
     public async Task InitializeAsync()
     {
@@ -83,7 +96,7 @@ public sealed class HttpHostFixture : IAsyncLifetime
         while (root != null && !File.Exists(Path.Combine(root.FullName, "Sirloin.sln"))) root = root.Parent;
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
-            EnvironmentName = Environments.Development,
+            EnvironmentName = _environmentName,
             ApplicationName = typeof(SirloinHttpApiHostModule).Assembly.GetName().Name,
             ContentRootPath = Path.Combine(root!.FullName, "host", "Sirloin.HttpApi.Host")
         });
@@ -102,9 +115,10 @@ public sealed class HttpHostFixture : IAsyncLifetime
         var connection = SirloinEntityFrameworkCoreTestModule.CreateDatabaseAndGetConnection();
         _connection = connection;
         builder.Services.Configure<AbpDbContextOptions>(options =>
-            options.Configure(context => context.DbContextOptions.UseSqlite(connection)));
+            options.Configure(context => context.DbContextOptions.UseSqlite(connection).AddInterceptors(Reads)));
         builder.Services.Replace(ServiceDescriptor.Singleton(VerifyCodeSender));
         builder.Services.Replace(ServiceDescriptor.Singleton<IAbpDistributedLock, NullAbpDistributedLock>());
+        _configureServices?.Invoke(builder.Services);
         _app = builder.Build();
         await _app.InitializeApplicationAsync();
         await SeedUsersAsync(_app.Services);
@@ -160,8 +174,19 @@ public sealed class HttpHostFixture : IAsyncLifetime
             CreateManagedUserSession(SirloinSessionConst.AdminRole, LastSuccessfulLoginTime.AddHours(1), "123456"),
             CreateManagedUserSession(SirloinSessionConst.UserRole, LastSuccessfulLoginTime.AddHours(2), "654321"),
             CreateManagedUserSession(SirloinSessionConst.UserRole, LastSuccessfulLoginTime.AddHours(3)));
+        var currentSession = new SirloinSession(SessionId, SirloinSessionConst.UserRole)
+        {
+            SirloinAccountId = AccountId,
+            CreationTime = now.AddDays(-2)
+        };
+        currentSession.UseEmailVerification("123456", UserEmail, 10);
+        db.Sessions.Add(currentSession);
         await uow.CompleteAsync();
     }
+
+    public AsyncServiceScope CreateScope() => _app!.Services.CreateAsyncScope();
+
+    internal TestServer Server => _app!.GetTestServer();
 
     private SirloinSession CreateManagedUserSession(string role, DateTime attemptTime, string? submittedCode = null)
     {
@@ -180,7 +205,7 @@ public sealed class HttpHostFixture : IAsyncLifetime
     }
 
     public string CreateToken(bool expired = false, bool wrongKey = false, string role = SirloinSessionConst.UserRole,
-        Guid? userId = null, Guid? accountId = null)
+        Guid? userId = null, Guid? accountId = null, Guid? sessionId = null)
     {
         using var otherRsa = RSA.Create(2048);
         var jwt = new SessionJwtBuilder(Options.Create(new SessionJwtOptions
@@ -189,7 +214,7 @@ public sealed class HttpHostFixture : IAsyncLifetime
             PrivateKey = wrongKey ? otherRsa.ExportPkcs8PrivateKeyPem() : File.ReadAllText(ConfigPaths.JwtPrivateKeyPath)
         }));
         var now = expired ? DateTime.UtcNow.AddHours(-2) : DateTime.UtcNow;
-        var session = new SirloinSession(SessionId, role) { SirloinAccountId = accountId ?? AccountId, CreationTime = now };
+        var session = new SirloinSession(sessionId ?? SessionId, role) { SirloinAccountId = accountId ?? AccountId, CreationTime = now };
         session.UseEmailVerification("123456", "test@example.test", 10);
         session.Verify("123456", now.AddSeconds(1), 3, 60, out _);
         if (role == SirloinSessionConst.AdminRole) return jwt.CreateJwtForAdmin(session);
@@ -210,7 +235,7 @@ public sealed class HttpHostFixture : IAsyncLifetime
     }
 }
 
-public class HttpHostTests(HttpHostFixture fixture) : IClassFixture<HttpHostFixture>
+public partial class HttpHostTests(HttpHostFixture fixture) : IClassFixture<HttpHostFixture>
 {
     [Fact]
     public async Task Health_endpoint_works_without_RDS_or_Tair()
@@ -370,6 +395,10 @@ public class HttpHostTests(HttpHostFixture fixture) : IClassFixture<HttpHostFixt
             (await enabled.Content.ReadFromJsonAsync<AccountDto>()).ShouldNotBeNull().Disabled.ShouldBeFalse();
         }
 
+        using var enabledAccount = await SendAdminAsync(HttpMethod.Get, accountPath);
+        enabledAccount.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await enabledAccount.Content.ReadFromJsonAsync<AccountDto>()).ShouldNotBeNull().Disabled.ShouldBeFalse();
+
         using var verifyAfterEnable = await fixture.Client.PostAsJsonAsync(verifyPath, new { verifyCode = code });
         verifyAfterEnable.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await verifyAfterEnable.Content.ReadFromJsonAsync<SessionVerifyResult>()).ShouldBeOfType<SessionVerifySuccessResult>();
@@ -428,6 +457,13 @@ public class HttpHostTests(HttpHostFixture fixture) : IClassFixture<HttpHostFixt
         mailArguments[1].ShouldBe(email);
         var code = mailArguments[0].ShouldBeOfType<string>();
 
+        // 填充待验证状态的缓存，再通过正常的登录入口提交会话变更。
+        using var pendingRequest = new HttpRequestMessage(HttpMethod.Get, $"/{api}/my/session");
+        pendingRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fixture.CreateToken(role: role, sessionId: session.Id));
+        using var pendingResponse = await fixture.Client.SendAsync(pendingRequest);
+        pendingResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await pendingResponse.Content.ReadFromJsonAsync<SessionDto>()).ShouldNotBeNull().Status.ShouldBe(SirloinSessionStatus.Verifying);
+
         using var verifyResponse = await fixture.Client.PostAsJsonAsync($"/{api}/sessions/{session.Id}/verification",
             new { verifyCode = code });
         verifyResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -440,7 +476,9 @@ public class HttpHostTests(HttpHostFixture fixture) : IClassFixture<HttpHostFixt
         sessionRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", result.Token);
         using var sessionResponse = await fixture.Client.SendAsync(sessionRequest);
         sessionResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await sessionResponse.Content.ReadFromJsonAsync<SessionDto>()).ShouldNotBeNull().Id.ShouldBe(session.Id);
+        var sessionDetail = (await sessionResponse.Content.ReadFromJsonAsync<SessionDto>()).ShouldNotBeNull();
+        sessionDetail.Id.ShouldBe(session.Id);
+        sessionDetail.Status.ShouldBe(SirloinSessionStatus.Verified);
     }
 
     [Fact]
@@ -452,6 +490,12 @@ public class HttpHostTests(HttpHostFixture fixture) : IClassFixture<HttpHostFixt
         var schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
         var request = schemas.GetProperty("Sirloin.CreateSessionByAdminRequest");
         request.GetProperty("properties").EnumerateObject().ShouldHaveSingleItem().Name.ShouldBe("emailAddress");
+
+        var requestBody = document.RootElement.GetProperty("paths").GetProperty("/admin-api/sessions")
+            .GetProperty("post").GetProperty("requestBody");
+        requestBody.GetProperty("description").GetString().ShouldNotBeNull().ShouldContain("管理员邮箱");
+        requestBody.GetProperty("content").EnumerateObject().Select(mediaType => mediaType.Name)
+            .Order(StringComparer.Ordinal).ToArray().ShouldBe(["application/*+json", "application/json", "text/json"]);
     }
 
     [Fact]
@@ -464,6 +508,9 @@ public class HttpHostTests(HttpHostFixture fixture) : IClassFixture<HttpHostFixt
             .EnumerateArray().ToDictionary(parameter => parameter.GetProperty("name").GetString()!);
         pagination["skipCount"].GetProperty("schema").GetProperty("default").GetInt32().ShouldBe(0);
         pagination["maxResultCount"].GetProperty("schema").GetProperty("default").GetInt32().ShouldBe(20);
+        pagination["skipCount"].GetProperty("schema").GetProperty("minimum").GetInt32().ShouldBe(0);
+        pagination["maxResultCount"].GetProperty("schema").GetProperty("minimum").GetInt32().ShouldBe(1);
+        pagination["maxResultCount"].GetProperty("schema").GetProperty("maximum").GetInt32().ShouldBe(100);
 
         var details = paths.GetProperty("/admin-api/users/{id}").GetProperty("get");
         details.GetProperty("responses").GetProperty("200").GetRawText()
@@ -547,6 +594,7 @@ public class HttpHostTests(HttpHostFixture fixture) : IClassFixture<HttpHostFixt
         var schemas = root.GetProperty("components").GetProperty("schemas");
         foreach (var schema in schemas.EnumerateObject())
         {
+            schema.Name.ShouldNotContain("CacheItem");
             AssertDocumentation(schema.Value, "description", schema.Name);
             if (schema.Value.TryGetProperty("properties", out var fields))
             {

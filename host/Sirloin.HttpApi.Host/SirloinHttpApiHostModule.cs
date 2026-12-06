@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Sirloin.Endpoints;
 using Sirloin.EntityFrameworkCore;
 using Sirloin.Infrastructures;
 using Sirloin.Middlewares;
@@ -192,6 +193,7 @@ public class SirloinHttpApiHostModule : AbpModule
             options.SetDefaultCulture("zh-Hans");
         });
         app.UseAuthorization();
+        app.UseSirloinApiCompatibility();
         if (env.IsDevelopment())
         {
             app.UseSwagger(options =>
@@ -205,7 +207,11 @@ public class SirloinHttpApiHostModule : AbpModule
             });
         }
         app.UseAbpSerilogEnrichers();
-        app.UseConfiguredEndpoints();
+        app.UseConfiguredEndpoints(endpoints =>
+        {
+            endpoints.MapSirloinApi();
+            endpoints.MapSirloinHost();
+        });
     }
 
     private void ConfigureLocalization()

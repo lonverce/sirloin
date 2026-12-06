@@ -1,7 +1,9 @@
 namespace Sirloin.Users;
 
 [UsedImplicitly]
-public class UserAppService : SirloinAppService, IUserAppService
+public class UserAppService(
+    IEntityCache<SirloinUserCacheItem, Guid> userCache,
+    IEntityCache<SirloinAccountCacheItem, Guid> accountCache) : SirloinAppService, IUserAppService
 {
     public async Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
     {
@@ -61,8 +63,15 @@ public class UserAppService : SirloinAppService, IUserAppService
 
     public async Task<UserDto> GetAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var user = await UserRepository.GetAsync(userId, true, cancellationToken);
-        return ObjectMapper.Map<SirloinUser, UserDto>(user);
+        if (HasTransactionalUnitOfWork)
+        {
+            var user = await UserRepository.GetAsync(userId, cancellationToken: cancellationToken);
+            return ObjectMapper.Map<SirloinUser, UserDto>(user);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var cachedUser = await userCache.GetAsync(userId);
+        return ObjectMapper.Map<SirloinUserCacheItem, UserDto>(cachedUser);
     }
 
     public async Task<AdminUserListResultDto> GetAdminListAsync(int skipCount, int maxResultCount,
@@ -86,9 +95,20 @@ public class UserAppService : SirloinAppService, IUserAppService
 
     public async Task<AdminUserDetailDto> GetAdminDetailAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var user = await UserRepository.GetAsync(userId, false, cancellationToken);
-        var account = await AccountRepository.FindAsync(user.SirloinAccountId, false, cancellationToken);
-        var lastLoginTime = await SessionRepository.FindLastSuccessfulUserLoginAsync(user.SirloinAccountId, cancellationToken);
+        var user = await GetAsync(userId, cancellationToken);
+
+        AccountDto? account;
+        if (HasTransactionalUnitOfWork)
+        {
+            var storedAccount = await AccountRepository.FindAsync(user.SirloinAccountId, cancellationToken: cancellationToken);
+            account = storedAccount is null ? null : ObjectMapper.Map<SirloinAccount, AccountDto>(storedAccount);
+        }
+        else
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var cachedAccount = await accountCache.FindAsync(user.SirloinAccountId);
+            account = cachedAccount is null ? null : ObjectMapper.Map<SirloinAccountCacheItem, AccountDto>(cachedAccount);
+        }
 
         return new AdminUserDetailDto
         {
@@ -96,8 +116,8 @@ public class UserAppService : SirloinAppService, IUserAppService
             SirloinAccountId = user.SirloinAccountId,
             DisplayName = user.DisplayName,
             StaffAccount = user.StaffAccount,
-            Account = account is null ? null : ObjectMapper.Map<SirloinAccount, AccountDto>(account),
-            LastLoginTime = lastLoginTime
+            Account = account,
+            LastLoginTime = await SessionRepository.FindLastSuccessfulUserLoginAsync(user.SirloinAccountId, cancellationToken)
         };
     }
 }

@@ -1,7 +1,8 @@
 namespace Sirloin.Sessions;
 
 [UsedImplicitly]
-public class SessionAppService : SirloinAppService, ISessionAppService
+public class SessionAppService(IEntityCache<SirloinSessionCacheItem, Guid> sessionCache)
+    : SirloinAppService, ISessionAppService
 {
     protected virtual ISessionVerifyCodeGenerator VerifyCodeGenerator => LazyServiceProvider.LazyGetRequiredService<ISessionVerifyCodeGenerator>();
 
@@ -126,6 +127,7 @@ public class SessionAppService : SirloinAppService, ISessionAppService
             {
                 case SirloinSessionConst.UserRole:
                 {
+                    // 签发新 JWT 前读取已提交的账户状态，确保账户停用立即作用于后续登录。
                     var account = await AccountRepository.GetAsync(session.SirloinAccountId, true, cancellationToken);
                     if (account.Disabled)
                     {
@@ -178,7 +180,14 @@ public class SessionAppService : SirloinAppService, ISessionAppService
 
     public async Task<SessionDto> GetAsync(Guid sessionId, CancellationToken cancellationToken = default)
     {
-        var session = await SessionRepository.GetAsync(sessionId, true, cancellationToken);
-        return ObjectMapper.Map<SirloinSession, SessionDto>(session);
+        if (HasTransactionalUnitOfWork)
+        {
+            var session = await SessionRepository.GetAsync(sessionId, cancellationToken: cancellationToken);
+            return ObjectMapper.Map<SirloinSession, SessionDto>(session);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var cachedSession = await sessionCache.GetAsync(sessionId);
+        return ObjectMapper.Map<SirloinSessionCacheItem, SessionDto>(cachedSession);
     }
 }
