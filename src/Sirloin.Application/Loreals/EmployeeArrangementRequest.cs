@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace Sirloin.Loreals;
+﻿namespace Sirloin.Loreals;
 
 [Serializable]
 public class EmployeeArrangementRequest : StoreArrangementRequest

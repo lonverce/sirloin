@@ -1,12 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-using Riok.Mapperly.Abstractions;
-using Sirloin.Accounts;
-using Sirloin.Arrangements;
-using Sirloin.Sessions;
-using Sirloin.Users;
-using Volo.Abp.Mapperly;
-
 namespace Sirloin;
 
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]

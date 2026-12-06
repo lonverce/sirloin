@@ -1,16 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using JetBrains.Annotations;
-using Microsoft.Extensions.Logging;
-using Sirloin.Core;
-using Sirloin.Loreals;
-using Volo.Abp;
-using Volo.Abp.Users;
-using Volo.Abp.Validation;
-
 namespace Sirloin.Arrangements;
 
 [UsedImplicitly]
@@ -68,7 +55,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         
         var currentStores = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         
-        await foreach (var (store, preArrangement) in LorealClient.GetBasicAsync(staffAccount, now, cancellationToken))
+        await foreach (var (store, allStaffs, preArrangement) in LorealClient.GetBasicAsync(staffAccount, now, cancellationToken))
         {
             using var innerScope = Logger.BeginScope(new Dictionary<string, object>()
             {
@@ -77,21 +64,21 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
                 ["Brand"] = store.Brand,
             });
             
-            var staffName = preArrangement.StaffArrangements
-                .Where(staff => staff.StaffId == staffAccount)
-                .Select(staff => staff.StaffName)
+            var staffName = allStaffs
+                .Where(staff => staff.Id == staffAccount)
+                .Select(staff => staff.Name)
                 .FirstOrDefault(user.DisplayName);
             
             if (!arrangementByStoreId.TryGetValue(store.Id, out var arrangement))
             {
                 Logger.LogInformation("{StaffName}正在创建门店配置({Brand}-{StoreName})", staffName, store.Brand, store.Name);
-                arrangement = await InternalCreateAsync(store, preArrangement, cancellationToken);
+                arrangement = await InternalCreateAsync(store, allStaffs, preArrangement, cancellationToken);
                 arrangementByStoreId[store.Id] = arrangement;
             }
             else
             {
                 Logger.LogInformation("{StaffName}正在更新配置({Brand}-{StoreName})", staffName, store.Brand, store.Name);
-                await InternalUpdateAsync(arrangement, store, preArrangement, cancellationToken);
+                await InternalUpdateAsync(arrangement, store, allStaffs, preArrangement, cancellationToken);
             }
             
             currentStores.Add(store.Id);
@@ -244,7 +231,7 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
         return ObjectMapper.Map<Arrangement, ArrangementDto>(arrangement);
     }
 
-    private async Task<Arrangement> InternalCreateAsync(LorealStoreDto store, PreArrangementResponse preArrangement,
+    private async Task<Arrangement> InternalCreateAsync(LorealStoreDto store, LorealEmployeeDto[] staffs, PreArrangementResponse preArrangement,
         CancellationToken cancellationToken = default)
     {
         var workShiftItems = preArrangement.WorkShift;
@@ -260,10 +247,10 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
             CreationTime = Clock.Now,
         };
 
-        arrangement.SetStaffs(preArrangement.StaffArrangements
-            .DistinctBy(sa => sa.StaffId)
-            .OrderBy(sa => sa.StaffId)
-            .Select(sa => new Staff(sa.StaffId, sa.StaffName))
+        arrangement.SetStaffs(staffs
+            .DistinctBy(sa => sa.Id)
+            .OrderBy(sa => sa.Id)
+            .Select(sa => new Staff(sa.Id, sa.Name))
             .ToList());
 
         // 创建BaseItems
@@ -311,14 +298,14 @@ public class ArrangementAppService(IArrangementRepository repository) : SirloinA
     }
 
     private async Task InternalUpdateAsync(Arrangement arrangement, 
-        LorealStoreDto store, PreArrangementResponse preArrangement, CancellationToken token = default)
+        LorealStoreDto store, LorealEmployeeDto[] staffs, PreArrangementResponse preArrangement, CancellationToken token = default)
     {
         arrangement.StoreName = store.Name;
         
-        arrangement.SetStaffs([.. preArrangement.StaffArrangements
-            .DistinctBy(sa => sa.StaffId)
-            .OrderBy(sa => sa.StaffId)
-            .Select(sa => new Staff(sa.StaffId, sa.StaffName))]);
+        arrangement.SetStaffs([.. staffs
+            .DistinctBy(sa => sa.Id)
+            .OrderBy(sa => sa.Id)
+            .Select(sa => new Staff(sa.Id, sa.Name))]);
         
         var existedBaseItemDic = arrangement.BaseItems
             .ToDictionary(item => item.ExternalId);

@@ -1,14 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json;
-using JetBrains.Annotations;
-using Sirloin.Core;
-using Sirloin.Users;
-using Volo.Abp.Auditing;
-using Volo.Abp.Data;
-using Volo.Abp.Domain.Entities;
-
 namespace Sirloin.Arrangements;
 
 /// <summary>
@@ -16,6 +5,11 @@ namespace Sirloin.Arrangements;
 /// </summary>
 public class Arrangement: AggregateRoot<Guid>, IHasCreationTime, IHasModificationTime, IIsSirloinUserResource
 {
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+    
     /// <summary>
     /// 用户Id
     /// </summary>
@@ -95,6 +89,6 @@ public class Arrangement: AggregateRoot<Guid>, IHasCreationTime, IHasModificatio
 
     public void SetStaffs(List<Staff> staffs)
     {
-        this.SetProperty("Staffs", JsonSerializer.Serialize(staffs));
+        this.SetProperty("Staffs", JsonSerializer.Serialize(staffs, SerializerOptions));
     }
 }

@@ -1,7 +1,4 @@
-﻿using System;
-using System.Text.Json.Serialization;
-
-namespace Sirloin.Loreals;
+﻿namespace Sirloin.Loreals;
 
 [Serializable]
 public class EmployeeRestTimeDto

@@ -1,11 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using Sirloin.Sessions;
-using Volo.Abp.Mapperly;
-using Volo.Abp.Modularity;
-using Volo.Abp.Application;
-using Sirloin.Loreals;
-
-namespace Sirloin;
+﻿namespace Sirloin;
 
 [DependsOn(
     typeof(SirloinDomainModule),

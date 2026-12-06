@@ -1,10 +1,4 @@
-﻿using Sirloin.Accounts;
-using Sirloin.Localization;
-using Sirloin.Sessions;
-using Sirloin.Users;
-using Volo.Abp.Application.Services;
-
-namespace Sirloin;
+﻿namespace Sirloin;
 
 public abstract class SirloinAppService : ApplicationService
 {

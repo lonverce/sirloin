@@ -1,12 +1,3 @@
-using JetBrains.Annotations;
-using Sirloin.WorkSchedules.Steps;
-using System;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using Volo.Abp;
-using Volo.Abp.Users;
-
 namespace Sirloin.WorkSchedules;
 
 [UsedImplicitly]
@@ -16,10 +7,10 @@ public class WorkScheduleAppService : SirloinAppService, IWorkScheduleAppService
 
     public async Task<UploadWorkScheduleResponse> UploadAsync(UploadWorkScheduleRequest request, CancellationToken cancellationToken = default)
     {
-        // 最快只能上传明天的排班
+        // 锟斤拷锟街伙拷锟斤拷洗锟斤拷锟斤拷锟斤拷锟脚帮拷
         var nextDay = Clock.Now.AddDays(1);
 
-        // 只能上传当月和下月的排班
+        // 只锟斤拷锟较达拷锟斤拷锟铰猴拷锟斤拷锟铰碉拷锟脚帮拷
         var baseMonth = new DateTime(nextDay.Year, nextDay.Month, 1);
         var nextBaseMonth = baseMonth.AddMonths(1);
 
@@ -55,7 +46,7 @@ public class WorkScheduleAppService : SirloinAppService, IWorkScheduleAppService
             stepState = await stepState.DoNextAsync(context, cancellationToken);
         }
 
-        var commitResult = context.CommitWorkShiftResponse ?? throw new UserFriendlyException("由于未知原因，上传失败", logLevel: Microsoft.Extensions.Logging.LogLevel.Error);
+        var commitResult = context.CommitWorkShiftResponse ?? throw new UserFriendlyException("锟斤拷锟斤拷未知原锟斤拷锟较达拷失锟斤拷", logLevel: Microsoft.Extensions.Logging.LogLevel.Error);
 
         return new UploadWorkScheduleResponse
         {

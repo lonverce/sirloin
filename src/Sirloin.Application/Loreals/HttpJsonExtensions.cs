@@ -1,11 +1,3 @@
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-
 namespace Sirloin.Loreals;
 
 internal static class HttpJsonExtensions

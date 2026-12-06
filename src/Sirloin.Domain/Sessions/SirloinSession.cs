@@ -1,11 +1,3 @@
-using System;
-using System.Diagnostics.CodeAnalysis;
-using Sirloin.Sessions.Events;
-using Volo.Abp;
-using Volo.Abp.Auditing;
-using Volo.Abp.Data;
-using Volo.Abp.Domain.Entities;
-
 namespace Sirloin.Sessions;
 
 /// <summary>

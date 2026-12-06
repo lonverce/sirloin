@@ -1,8 +1,3 @@
-using System;
-using System.ComponentModel.DataAnnotations;
-using JetBrains.Annotations;
-using Volo.Abp.Domain.Entities;
-
 namespace Sirloin.Arrangements;
 
 public class BaseItem : Entity<Guid>

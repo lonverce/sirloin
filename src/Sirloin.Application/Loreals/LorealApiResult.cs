@@ -1,7 +1,4 @@
-﻿using System.Text.Json;
-using System.Text.Json.Serialization;
-
-namespace Sirloin.Loreals;
+﻿namespace Sirloin.Loreals;
 
 public class LorealApiResult<T>
 {

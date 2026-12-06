@@ -1,9 +1,3 @@
-using Microsoft.Extensions.Logging;
-using Sirloin.Loreals;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-
 namespace Sirloin.WorkSchedules.Steps;
 
 public class CommitWorkShiftStepState(ILogger<CommitWorkShiftStepState> logger, LorealClient lorealClient) : CommitStepState
