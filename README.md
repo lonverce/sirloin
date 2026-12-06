@@ -38,8 +38,7 @@ openssl pkcs8 -topk8 -inform PEM -outform PEM -nocrypt -in private.pem -out priv
 		"Configuration": ""
 	},
 	"Admin": {
-		"EmailAddress": "",
-		"PasswordStringFormat": ""
+		"EmailAddress": ""
 	}
 }
 ```

@@ -15,6 +15,7 @@ using Sirloin.EntityFrameworkCore;
 using Sirloin.Infrastructures;
 using Sirloin.Middlewares;
 using Sirloin.Sessions;
+using Sirloin.Swagger;
 using StackExchange.Redis;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System;
@@ -250,8 +251,13 @@ public class SirloinHttpApiHostModule : AbpModule
 
     private void SetupSwagger(SwaggerGenOptions options)
     {
+        options.IncludeXmlComments(typeof(SirloinHttpApiModule).Assembly);
+        options.IncludeXmlComments(typeof(SirloinApplicationContractsModule).Assembly);
         options.UseAllOfForInheritance();
         options.UseOneOfForPolymorphism();
+        options.UseAllOfToExtendReferenceSchemas();
+        options.SchemaFilter<BusinessSchemaDocumentationFilter>();
+        options.OperationFilter<BusinessOperationDocumentationFilter>();
 
         options.SelectDiscriminatorNameUsing(type =>
         {
@@ -272,8 +278,18 @@ public class SirloinHttpApiHostModule : AbpModule
                 ?.TypeDiscriminator?.ToString();
         });
 
-        options.SwaggerDoc("user-api", new OpenApiInfo { Title = "User API", Version = "v1" });
-        options.SwaggerDoc("admin-api", new OpenApiInfo { Title = "Admin API", Version = "v1" });
+        options.SwaggerDoc("user-api", new OpenApiInfo
+        {
+            Title = "User API",
+            Version = "v1",
+            Description = BusinessApiWorkflows.User
+        });
+        options.SwaggerDoc("admin-api", new OpenApiInfo
+        {
+            Title = "Admin API",
+            Version = "v1",
+            Description = BusinessApiWorkflows.Admin
+        });
 
         options.DocInclusionPredicate((docName, description) =>
         {
@@ -292,7 +308,7 @@ public class SirloinHttpApiHostModule : AbpModule
 
         options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
         {
-            Description = "输入 JWT Token（不需要加 'Bearer ' 前缀）",
+            Description = "HTTP 请求头使用 Authorization: Bearer <JWT>。Swagger UI 授权框仅输入 JWT 原文。",
             Name = "Authorization",
             In = ParameterLocation.Header,
             Type = SecuritySchemeType.Http,

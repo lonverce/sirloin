@@ -12,7 +12,7 @@
     "SE:UserDisplayNameInUsed": "此昵称已被使用",
     "SE:UserStaffAccountInUsed": "此员工账号已被其他用户绑定",
     "SE:MaxRetryCountExceeded": "验证码超过最大重试次数限制",
-    "SE:InvalidAdminAccountOrPassword": "管理员账号/密码错误",
+    "SE:InvalidAdminAccountOrPassword": "管理员邮箱不匹配",
     "SE:SendEmailVerifyFailed": "发送验证码邮件到{EmailAddress}时失败",
     "SE:UserNotFound": "用户信息不存在",
     "SE:InvalidSession": "无效会话",

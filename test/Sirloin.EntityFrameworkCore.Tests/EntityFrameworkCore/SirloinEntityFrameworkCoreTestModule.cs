@@ -31,7 +31,7 @@ public class SirloinEntityFrameworkCoreTestModule : AbpModule
         });
     }
 
-    private static SqliteConnection CreateDatabaseAndGetConnection()
+    internal static SqliteConnection CreateDatabaseAndGetConnection()
     {
         var connection = new AbpUnitTestSqliteConnection("Data Source=:memory:");
         connection.Open();

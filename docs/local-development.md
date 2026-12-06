@@ -11,7 +11,6 @@
 | HTTP | `http://localhost:44370` |
 | Swagger | `http://localhost:44370/swagger` |
 | 开发管理员邮箱 | `admin@sirloin.local` |
-| 开发管理员密码 | `sirloin-dev` |
 
 开发环境的密钥、可选 secrets 和日志放在宿主项目下 `.local/`，已加入 Git 忽略规则。非开发环境保留原系统配置路径。开发配置不会连接生产 RDS 或 Tair。
 
@@ -62,8 +61,7 @@ DOTNET_ENVIRONMENT=Development ASPNETCORE_ENVIRONMENT=Development \
 
    ```json
    {
-     "emailAddress": "admin@sirloin.local",
-     "password": "sirloin-dev"
+     "emailAddress": "admin@sirloin.local"
    }
    ```
 

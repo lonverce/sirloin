@@ -24,12 +24,6 @@ public class SessionAppService : SirloinAppService, ISessionAppService
             throw new BusinessException(SirloinErrorCodes.InvalidAdminAccountOrPassword);
         }
 
-        var password = string.Format(options.PasswordStringFormat, DateTime.Now);
-        if (!string.Equals(password, request.Password, StringComparison.Ordinal))
-        {
-            throw new BusinessException(SirloinErrorCodes.InvalidAdminAccountOrPassword);
-        }
-        
         var verifyCode = await VerifyCodeGenerator.GenerateAsync(cancellationToken);
         var now = Clock.Now;
         
@@ -39,6 +33,7 @@ public class SessionAppService : SirloinAppService, ISessionAppService
             CreationTime = now
         };
         
+        // 邮件投递固定使用服务器配置的管理员邮箱，提交地址仅用于匹配。
         session.UseEmailVerification(verifyCode, options.EmailAddress, SessionOptions.VerificationExpirationInMinutes);
         await SessionRepository.InsertAsync(session, false, cancellationToken);
         return ObjectMapper.Map<SirloinSession, VerifyingSessionDto>(session);

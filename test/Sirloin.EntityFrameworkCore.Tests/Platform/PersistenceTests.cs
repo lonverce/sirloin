@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Sirloin.Accounts;
@@ -49,6 +50,59 @@ public class PersistenceTests : SirloinEntityFrameworkCoreTestBase
         (await db.Accounts.SingleAsync()).Disabled.ShouldBeFalse();
         using (GetRequiredService<IDataFilter>().Disable<IIsSirloinUserResource>())
             (await db.Arrangements.CountAsync()).ShouldBe(2);
+        await uow.CompleteAsync();
+    }
+
+    [Theory]
+    [InlineData("测试员工")]
+    [InlineData("测试员工\"A\\B")]
+    public async Task SQLite_stores_Chinese_staff_names_in_raw_arrangement_json(string staffName)
+    {
+        var provider = GetRequiredService<IDbContextProvider<SirloinDbContext>>();
+        using var uow = GetRequiredService<IUnitOfWorkManager>().Begin();
+        var db = await provider.GetDbContextAsync();
+        var userId = GetRequiredService<ICurrentUser>().GetId();
+        var arrangement = CreateArrangement(userId, "staff-json");
+        var staff = new Staff("ABC123456", staffName);
+        arrangement.SetStaffs([staff]);
+        db.Arrangements.Add(arrangement);
+        await db.SaveChangesAsync();
+
+        // ABP decodes Unicode escapes when loading an entity, so check the stored text directly.
+        var storedJson = await db.Database.SqlQuery<string>($"""
+            SELECT ExtraProperties AS Value FROM SirloinArrangements WHERE Id = {arrangement.Id}
+            """).SingleAsync();
+        storedJson.ShouldContain("测试员工");
+
+        using var document = JsonDocument.Parse(storedJson);
+        var staffListJson = document.RootElement.GetProperty("Staffs").GetString();
+        var storedStaffs = JsonSerializer.Deserialize<Staff[]>(staffListJson!);
+        storedStaffs!.ShouldHaveSingleItem().ShouldBe(staff);
+        await uow.CompleteAsync();
+    }
+
+    [Fact]
+    public async Task SQLite_loads_staff_names_from_legacy_escaped_arrangement_json()
+    {
+        var provider = GetRequiredService<IDbContextProvider<SirloinDbContext>>();
+        using var uow = GetRequiredService<IUnitOfWorkManager>().Begin();
+        var db = await provider.GetDbContextAsync();
+        var userId = GetRequiredService<ICurrentUser>().GetId();
+        var arrangement = CreateArrangement(userId, "legacy-staff-json");
+        db.Arrangements.Add(arrangement);
+        await db.SaveChangesAsync();
+
+        // Use the previous ABP column format so the current encoder cannot affect the fixture.
+        const string legacyJson = """
+            {"Staffs":"[{\u0022Id\u0022:\u0022ABC123456\u0022,\u0022Name\u0022:\u0022\u6D4B\u8BD5\u5458\u5DE5\u0022}]"}
+            """;
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE SirloinArrangements SET ExtraProperties = {legacyJson} WHERE Id = {arrangement.Id}
+            """);
+        db.ChangeTracker.Clear();
+
+        var loaded = await db.Arrangements.SingleAsync(a => a.Id == arrangement.Id);
+        loaded.GetStaffs().ShouldHaveSingleItem().ShouldBe(new Staff("ABC123456", "测试员工"));
         await uow.CompleteAsync();
     }
 
