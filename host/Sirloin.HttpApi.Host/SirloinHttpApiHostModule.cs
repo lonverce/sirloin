@@ -10,7 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Sirloin.EntityFrameworkCore;
 using Sirloin.Infrastructures;
 using Sirloin.Middlewares;
@@ -133,15 +133,7 @@ public class SirloinHttpApiHostModule : AbpModule
             options.KeyPrefix = "Sirloin:";
         });
 
-        var dataProtectionBuilder = context.Services.AddDataProtection().SetApplicationName("Sirloin");
-        var redis = ConnectionMultiplexer.Connect(configuration["Redis:Configuration"]!);
-        dataProtectionBuilder.PersistKeysToStackExchangeRedis(redis, "Sirloin-Protection-Keys");
-
-        context.Services.AddSingleton<IDistributedLockProvider>(sp =>
-        {
-            return new
-                RedisDistributedSynchronizationProvider(redis.GetDatabase());
-        });
+        ConfigureRedis(context, configuration);
 
         Configure<AbpDistributedLockOptions>(options =>
         {
@@ -173,6 +165,15 @@ public class SirloinHttpApiHostModule : AbpModule
         Configure<EmailSenderOptions>(options => configuration.Bind("EmailSender", options));
         Configure<AdminSessionOptions>(options => configuration.Bind("Admin", options));
         Configure<SessionOptions>(options => configuration.Bind("Session", options));
+    }
+
+    protected virtual void ConfigureRedis(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        var dataProtectionBuilder = context.Services.AddDataProtection().SetApplicationName("Sirloin");
+        var redis = ConnectionMultiplexer.Connect(configuration["Redis:Configuration"]!);
+        dataProtectionBuilder.PersistKeysToStackExchangeRedis(redis, "Sirloin-Protection-Keys");
+        context.Services.AddSingleton<IDistributedLockProvider>(sp =>
+            new RedisDistributedSynchronizationProvider(redis.GetDatabase()));
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
@@ -300,18 +301,11 @@ public class SirloinHttpApiHostModule : AbpModule
         });
 
         // 全局添加安全要求
-        options.AddSecurityRequirement(new OpenApiSecurityRequirement
+        options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
             {
                 {
-                    new OpenApiSecurityScheme
-                    {
-                        Reference = new OpenApiReference
-                        {
-                            Type = ReferenceType.SecurityScheme,
-                            Id = "Bearer"
-                        }
-                    },
-                    Array.Empty<string>()
+                    new OpenApiSecuritySchemeReference("Bearer", document),
+                    []
                 }
             });
     }

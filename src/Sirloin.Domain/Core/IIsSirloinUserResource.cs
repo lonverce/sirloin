@@ -1,5 +1,3 @@
-using System;
-
 namespace Sirloin.Core;
 
 public interface IIsSirloinUserResource

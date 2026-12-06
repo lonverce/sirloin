@@ -1,11 +1,3 @@
-using System;
-using System.Threading.Tasks;
-using JetBrains.Annotations;
-using Microsoft.Extensions.Logging;
-using Sirloin.Sessions.Events;
-using Volo.Abp.DependencyInjection;
-using Volo.Abp.EventBus;
-
 namespace Sirloin.Sessions;
 
 [UsedImplicitly]

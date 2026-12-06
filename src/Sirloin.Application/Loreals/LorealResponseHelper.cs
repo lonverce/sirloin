@@ -1,10 +1,4 @@
-﻿using System.Net.Http;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using Volo.Abp;
-
-namespace Sirloin.Loreals
+﻿namespace Sirloin.Loreals
 {
     public static class LorealResponseHelper
     {

@@ -3,7 +3,9 @@ using System.IO;
 using JetBrains.Annotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
+using Sirloin.Migrations;
 
 namespace Sirloin.EntityFrameworkCore;
 
@@ -12,25 +14,31 @@ public class SirloinHttpApiHostMigrationsDbContextFactory : IDesignTimeDbContext
 {
     public SirloinHttpApiHostMigrationsDbContext CreateDbContext(string[] args)
     {
-        var configuration = BuildConfiguration();
+        var configuration = BuildConfiguration(args);
         var connectionString = configuration.GetConnectionString("Sirloin");
         if (string.IsNullOrEmpty(connectionString))
         {
             throw new InvalidOperationException("No connection string configured.");
         }
         
-        Console.WriteLine($"Using connection string: {connectionString}");
         var builder = new DbContextOptionsBuilder<SirloinHttpApiHostMigrationsDbContext>()
-            .UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
+            .UseMySQL(connectionString)
+            .ReplaceService<IMigrationsAssembly, LegacyMySqlMigrationsAssembly>();
 
         return new SirloinHttpApiHostMigrationsDbContext(builder.Options);
     }
 
-    private static IConfigurationRoot BuildConfiguration()
+    private static IConfigurationRoot BuildConfiguration(string[] args)
     {
+        var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+            ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+            ?? "Production";
         var builder = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
-            .AddJsonFile("appsettings.json", optional: false);
+            .AddJsonFile("appsettings.json", optional: true)
+            .AddJsonFile($"appsettings.{environment}.json", optional: true)
+            .AddEnvironmentVariables()
+            .AddCommandLine(args);
 
         return builder.Build();
     }

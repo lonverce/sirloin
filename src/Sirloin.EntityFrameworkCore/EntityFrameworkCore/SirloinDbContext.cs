@@ -2,6 +2,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Sirloin.Accounts;
 using Sirloin.Arrangements;
 using Sirloin.Core;
@@ -50,9 +51,9 @@ public class SirloinDbContext : AbpDbContext<SirloinDbContext>, ISirloinDbContex
         return base.ShouldFilterEntity<TEntity>(entityType);
     }
 
-    protected override Expression<Func<TEntity, bool>>? CreateFilterExpression<TEntity>(ModelBuilder modelBuilder)
+    protected override Expression<Func<TEntity, bool>>? CreateFilterExpression<TEntity>(ModelBuilder modelBuilder, EntityTypeBuilder<TEntity> entityTypeBuilder)
     {
-        var expression = base.CreateFilterExpression<TEntity>(modelBuilder);
+        var expression = base.CreateFilterExpression(modelBuilder, entityTypeBuilder);
 
         if (!typeof(IIsSirloinUserResource).IsAssignableFrom(typeof(TEntity)))
         {

@@ -263,3 +263,6 @@ host/Sirloin.Blazor.Server.Host/Logs/logs.txt
 
 **/appsettings.secrets.json
 appsettings.secrets.json
+
+# Local development RSA keys, optional secrets, and logs
+host/Sirloin.HttpApi.Host/.local/

@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Sirloin.Loreals;
+﻿namespace Sirloin.Loreals;
 
 [Serializable]
 public class StoreArrangementRequest

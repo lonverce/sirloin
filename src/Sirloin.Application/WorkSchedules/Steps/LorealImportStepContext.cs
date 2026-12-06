@@ -1,6 +1,3 @@
-using Sirloin.Loreals;
-using System.Collections.Generic;
-
 namespace Sirloin.WorkSchedules.Steps;
 
 public class LorealImportStepContext

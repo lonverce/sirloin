@@ -1,10 +1,3 @@
-using System;
-using System.ComponentModel.DataAnnotations;
-using JetBrains.Annotations;
-using Sirloin.Accounts.Events;
-using Volo.Abp.Auditing;
-using Volo.Abp.Domain.Entities;
-
 namespace Sirloin.Accounts;
 
 /// <summary>

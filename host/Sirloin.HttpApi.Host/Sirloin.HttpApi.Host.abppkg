@@ -1,3 +1,4 @@
 {
-  "role": "host.http-api"
+  "role": "host.http-api",
+  "projectId": "97f455a1-3901-4b71-9b7a-7eddca897a13"
 }

@@ -1,5 +1,3 @@
-﻿using System;
-
-namespace Sirloin.Loreals;
+﻿namespace Sirloin.Loreals;
 
 public class LorealException(string message) : Exception(message);

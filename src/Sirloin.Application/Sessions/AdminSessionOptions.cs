@@ -1,5 +1,3 @@
-using System;
-
 namespace Sirloin.Sessions;
 
 public class AdminSessionOptions

@@ -43,3 +43,9 @@ openssl pkcs8 -topk8 -inform PEM -outform PEM -nocrypt -in private.pem -out priv
 	}
 }
 ```
+
+## .NET 10
+
+[Development and upgrade guide](docs/dotnet-10-upgrade.md)
+
+[Local development with MySQL and Redis](docs/local-development.md)

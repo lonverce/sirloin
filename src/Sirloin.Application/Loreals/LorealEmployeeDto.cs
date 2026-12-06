@@ -1,7 +1,4 @@
-﻿using System;
-using System.Text.Json.Serialization;
-
-namespace Sirloin.Loreals;
+﻿namespace Sirloin.Loreals;
 
 [Serializable]
 public class LorealEmployeeDto
@@ -16,7 +13,6 @@ public class LorealEmployeeDto
 
     public override string ToString()
     {
-        var s = NotInWork ? "停职" : "在职";
-        return $"[{s}]{Name}({Id})";
+        return $"{Name}({Id})";
     }
 }

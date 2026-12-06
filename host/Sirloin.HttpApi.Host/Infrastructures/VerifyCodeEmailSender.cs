@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using MailKit.Net.Smtp;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using Sirloin.Sessions;
@@ -9,10 +10,21 @@ using Volo.Abp;
 
 namespace Sirloin.Infrastructures;
 
-public class VerifyCodeEmailSender(IOptions<EmailSenderOptions> options) : ISessionVerifyCodeSender
+public class VerifyCodeEmailSender(
+    IOptions<EmailSenderOptions> options, 
+    IAbpHostEnvironment environment, 
+    ILogger<VerifyCodeEmailSender> logger) : ISessionVerifyCodeSender
 {
     public async ValueTask SendVerifyCodeByEmailAsync(string code, string emailAddress,int validIntervalMinutes, CancellationToken cancellationToken = default)
     {
+        if (environment.IsDevelopment())
+        {
+            logger.LogInformation("向{Email}发送登陆验证码：{Code}, {Minutes}内有效",
+                emailAddress, code, validIntervalMinutes);
+            
+            return;
+        }
+        
         try
         {
             using var smtpClient = new SmtpClient();

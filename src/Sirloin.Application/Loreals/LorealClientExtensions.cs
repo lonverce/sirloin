@@ -1,15 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Threading;
-using Sirloin.Loreals;
+namespace Sirloin.Loreals;
 
-namespace Sirloin.Arrangements;
+public sealed record LorealStoreBasicInfo(LorealStoreDto Store, LorealEmployeeDto[] Employees, PreArrangementResponse PreArrangement);
 
-public static class LorealCllientExtensions
+public static class LorealClientExtensions
 {
-    public static async IAsyncEnumerable<(LorealStoreDto, PreArrangementResponse)> GetBasicAsync(this LorealClient clt,
+    public static async IAsyncEnumerable<LorealStoreBasicInfo> GetBasicAsync(this LorealClient clt,
         string staffAccount, DateTime now,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
@@ -60,8 +55,8 @@ public static class LorealCllientExtensions
                     BrandId = store.Brand,
                     Employees = [.. response.Employees.Select(dto => dto.StaffId)],
                 }, cancellationToken);
-
-                yield return (store, preArrangement);
+                
+                yield return new LorealStoreBasicInfo(store, r1.AllStaffs ?? [], preArrangement);
             }
             else
             {
@@ -133,7 +128,7 @@ public static class LorealCllientExtensions
                     })]
                 }, cancellationToken);
 
-                yield return (store, preArrange);
+                yield return new LorealStoreBasicInfo(store, r1.AllStaffs ?? [], preArrange);
             }
         }
     }

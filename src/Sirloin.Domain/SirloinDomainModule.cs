@@ -1,10 +1,4 @@
-﻿using Sirloin.Core;
-using Volo.Abp;
-using Volo.Abp.Data;
-using Volo.Abp.Domain;
-using Volo.Abp.Modularity;
-
-namespace Sirloin;
+﻿namespace Sirloin;
 
 [DependsOn(
     typeof(AbpDddDomainModule),

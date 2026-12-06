@@ -1,6 +1,3 @@
-using Sirloin.Users;
-using System.Security.Claims;
-
 namespace Sirloin.Sessions;
 
 public interface ISessionJwtBuilder
