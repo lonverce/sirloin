@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Linq;
@@ -274,5 +275,124 @@ public class HttpHostTests(HttpHostFixture fixture) : IClassFixture<HttpHostFixt
         root.GetProperty("security")[0].GetProperty("Bearer").ValueKind.ShouldBe(JsonValueKind.Array);
         root.GetProperty("components").GetProperty("schemas").GetProperty("Sirloin.SessionVerifyResult")
             .GetProperty("discriminator").GetProperty("propertyName").GetString().ShouldBe("success");
+    }
+
+    [Theory]
+    [InlineData("admin-api", 8)]
+    [InlineData("user-api", 11)]
+    public async Task Swagger_documents_all_business_operations_and_model_fields(string group, int operationCount)
+    {
+        using var document = JsonDocument.Parse(await fixture.Client.GetStringAsync($"/swagger/{group}/swagger.json"));
+        var root = document.RootElement;
+        AssertDocumentation(root.GetProperty("info"), "description", group);
+        var paths = root.GetProperty("paths").EnumerateObject().ToArray();
+        paths.Sum(path => path.Value.EnumerateObject().Count()).ShouldBe(operationCount);
+
+        foreach (var path in paths)
+        {
+            var anonymous = path.Name == $"/{group}/sessions" || path.Name == $"/{group}/sessions/{{id}}/verification";
+            foreach (var method in path.Value.EnumerateObject())
+            {
+                var operation = method.Value;
+                var operationName = $"{method.Name} {path.Name}";
+                AssertDocumentation(operation, "summary", operationName);
+                AssertDocumentation(operation, "description", operationName);
+
+                if (operation.TryGetProperty("parameters", out var parameters))
+                {
+                    foreach (var parameter in parameters.EnumerateArray())
+                    {
+                        var name = parameter.GetProperty("name").GetString();
+                        AssertDocumentation(parameter, "description", $"{operationName} parameter {name}");
+                    }
+                }
+
+                // An omitted operation-level security property inherits the document-level requirements.
+                var security = operation.TryGetProperty("security", out var declaredSecurity)
+                    ? declaredSecurity
+                    : root.GetProperty("security");
+                if (anonymous)
+                {
+                    Assert.True(security.GetArrayLength() == 0, $"{operationName} must allow anonymous calls.");
+                }
+                else
+                {
+                    Assert.True(security.EnumerateArray().Any(requirement => requirement.TryGetProperty("Bearer", out _)),
+                        $"{operationName} must advertise Bearer authentication.");
+                }
+            }
+        }
+
+        var schemas = root.GetProperty("components").GetProperty("schemas");
+        foreach (var schema in schemas.EnumerateObject())
+        {
+            AssertDocumentation(schema.Value, "description", schema.Name);
+            if (schema.Value.TryGetProperty("properties", out var fields))
+            {
+                // Referenced bases are checked as separate components, including their inherited fields.
+                foreach (var field in fields.EnumerateObject())
+                {
+                    AssertDocumentation(field.Value, "description", $"{schema.Name}.{field.Name}");
+                }
+            }
+        }
+
+        var verification = schemas.GetProperty("Sirloin.SessionVerifyResult");
+        var variants = verification.GetProperty("discriminator").GetProperty("mapping");
+        variants.GetProperty("true").GetString().ShouldEndWith("/Sirloin.SessionVerifySuccessResult");
+        variants.GetProperty("false").GetString().ShouldEndWith("/Sirloin.SessionVerifyFailedResult");
+        AssertDocumentation(verification.GetProperty("properties").GetProperty("success"), "description", "success");
+
+        var successProperties = schemas.GetProperty("Sirloin.SessionVerifySuccessResult").GetProperty("allOf")
+            .EnumerateArray().Single(part => part.TryGetProperty("properties", out _)).GetProperty("properties");
+        foreach (var field in new[] { "session", "user", "account" })
+        {
+            var property = successProperties.GetProperty(field);
+            Assert.False(property.TryGetProperty("nullable", out var nullable) && nullable.GetBoolean(),
+                $"Successful verification must include a non-null {field}.");
+        }
+
+        var code = RequestExample(root, $"/{group}/sessions/{{id}}/verification", "post")
+            .GetProperty("verifyCode").GetString();
+        code.ShouldNotBeNull().Length.ShouldBe(6);
+    }
+
+    [Fact]
+    public async Task Swagger_schedule_examples_match_existing_wire_contracts()
+    {
+        using var document = JsonDocument.Parse(await fixture.Client.GetStringAsync("/swagger/user-api/swagger.json"));
+        var root = document.RootElement;
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+        var edits = RequestExample(root, "/user-api/arrangements/{id}", "put")
+            .Deserialize<UpdateArrangementRequest>(options).ShouldNotBeNull();
+        edits.MapItems[0].ShouldBeOfType<CreateMapItemDto>();
+        edits.MapItems[1].ShouldBeOfType<UpdateMapItemDto>();
+        edits.MapItems[2].ShouldBeOfType<DeleteMapItemDto>();
+        edits.OffItems.ShouldHaveSingleItem().ShouldBeOfType<CreateOffItemDto>();
+
+        var monthly = RequestExample(root, "/user-api/schedules", "post")
+            .Deserialize<UploadWorkScheduleRequest>(options).ShouldNotBeNull();
+        Validator.ValidateObject(monthly, new ValidationContext(monthly), validateAllProperties: true);
+        var days = monthly.PersonalSchedules.ShouldHaveSingleItem().Items;
+        days.Count.ShouldBe(DateTime.DaysInMonth(monthly.Year, monthly.Month));
+        days.ShouldContain(item => item == null);
+        days.ShouldContain(item => item != null && item.BaseItemId == "SHIFT-001");
+
+        var daySchema = root.GetProperty("components").GetProperty("schemas").GetProperty("Sirloin.StaffWorkScheduleDto")
+            .GetProperty("properties").GetProperty("items").GetProperty("items").GetProperty("anyOf");
+        daySchema[0].GetProperty("$ref").GetString().ShouldEndWith("/Sirloin.WorkScheduleItemDto");
+        daySchema[1].GetProperty("nullable").GetBoolean().ShouldBeTrue();
+        daySchema[1].GetProperty("enum")[0].ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
+    private static JsonElement RequestExample(JsonElement root, string path, string method) =>
+        root.GetProperty("paths").GetProperty(path).GetProperty(method)
+            .GetProperty("requestBody").GetProperty("content").GetProperty("application/json").GetProperty("example");
+
+    private static void AssertDocumentation(JsonElement target, string property, string location)
+    {
+        Assert.True(target.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(value.GetString()), $"Missing {property} for {location}.");
     }
 }
