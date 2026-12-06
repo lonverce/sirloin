@@ -64,4 +64,40 @@ public class UserAppService : SirloinAppService, IUserAppService
         var user = await UserRepository.GetAsync(userId, true, cancellationToken);
         return ObjectMapper.Map<SirloinUser, UserDto>(user);
     }
+
+    public async Task<AdminUserListResultDto> GetAdminListAsync(int skipCount, int maxResultCount,
+        CancellationToken cancellationToken = default)
+    {
+        var totalCount = await UserRepository.GetCountAsync(cancellationToken);
+        var page = await UserRepository.GetManagementPageAsync(skipCount, maxResultCount, cancellationToken);
+        return new AdminUserListResultDto
+        {
+            TotalCount = totalCount,
+            Items = page.Select(item => new AdminUserListItemDto
+            {
+                Id = item.User.Id,
+                SirloinAccountId = item.User.SirloinAccountId,
+                DisplayName = item.User.DisplayName,
+                StaffAccount = item.User.StaffAccount,
+                Account = item.Account is null ? null : ObjectMapper.Map<SirloinAccount, AccountDto>(item.Account)
+            }).ToList()
+        };
+    }
+
+    public async Task<AdminUserDetailDto> GetAdminDetailAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await UserRepository.GetAsync(userId, false, cancellationToken);
+        var account = await AccountRepository.FindAsync(user.SirloinAccountId, false, cancellationToken);
+        var lastLoginTime = await SessionRepository.FindLastSuccessfulUserLoginAsync(user.SirloinAccountId, cancellationToken);
+
+        return new AdminUserDetailDto
+        {
+            Id = user.Id,
+            SirloinAccountId = user.SirloinAccountId,
+            DisplayName = user.DisplayName,
+            StaffAccount = user.StaffAccount,
+            Account = account is null ? null : ObjectMapper.Map<SirloinAccount, AccountDto>(account),
+            LastLoginTime = lastLoginTime
+        };
+    }
 }

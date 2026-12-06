@@ -102,6 +102,8 @@ internal sealed class BusinessSchemaDocumentationFilter : ISchemaFilter
     {
         nameof(AccountDto) => "站内登录账户 GUID，用于管理端查询、启用或禁用账户。",
         nameof(UserDto) => "站内用户 GUID，用于查询用户资料。管理员登录结果中的用户信息用于展示。",
+        nameof(AdminUserSummaryDto) or nameof(AdminUserListItemDto) or nameof(AdminUserDetailDto) =>
+            "站内用户 GUID，用于查询管理端用户详情。账户操作使用 sirloinAccountId。",
         nameof(ArrangementDto) or nameof(ArrangementListDto) => "站内门店排班配置 GUID，用于查询、修改或删除配置。",
         nameof(BaseItemDto) => "站内基本班次 GUID，供配置班次映射使用。排班上传的班次 ID 使用 externalId。",
         nameof(MapItemDto) => "站内班次映射 GUID，用于更新或删除此映射。",

@@ -36,7 +36,7 @@
 
 ### Requirement: Preserve API authentication and data contracts
 
-升级后的宿主 SHALL 保持现有 HTTP 路由、请求与响应 DTO、JWT 认证规则、JSON 多态判别字段和对象映射结果。管理员会话申请请求按 `admin-authentication` 规格执行。Swagger SHALL 继续提供 `user-api` 与 `admin-api` 文档及 Bearer 安全定义。
+升级后的宿主 SHALL 保持现有 HTTP 路由、请求与响应 DTO、JWT 认证规则、JSON 多态判别字段和对象映射结果。管理员会话申请请求按 `admin-authentication` 规格执行。管理员用户详情响应按 `admin-user-management` 规格扩展，保留原有字段名称、类型和业务含义。Swagger SHALL 继续提供 `user-api` 与 `admin-api` 文档及 Bearer 安全定义。
 
 #### Scenario: Existing valid JWT authenticates
 

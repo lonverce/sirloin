@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -11,6 +12,30 @@ namespace Sirloin.Controllers;
 [Route("admin-api/users")]
 public class UserController(IUserAppService appService) : SirloinController
 {
+    /// <summary>
+    /// 分页查询普通用户及其登录账户。
+    /// </summary>
+    /// <remarks>
+    /// 前端使用 Admin 角色的 Bearer JWT。按用户创建时间降序排列，同一创建时间按用户 ID 降序排列。
+    /// 列表包含账户已停用的用户。使用列表项的 id 查询用户详情，使用 sirloinAccountId 调用现有账户停用或启用接口。
+    /// 关联账户缺失时 account 为 null，前端应禁用账户启停操作。
+    /// </remarks>
+    /// <param name="skipCount">需要跳过的用户数，非负整数，默认 0。</param>
+    /// <param name="maxResultCount">本页最多返回的用户数，范围 1 至 100，默认 20。</param>
+    /// <param name="cancellationToken">服务端请求取消信号。</param>
+    /// <response code="200">返回本页用户与分页前的总数。当前页没有数据时，items 为空数组。</response>
+    /// <response code="400">分页参数格式无效或超出范围。</response>
+    /// <response code="401">缺少有效认证。</response>
+    /// <response code="403">当前身份不具备管理员权限。</response>
+    [HttpGet]
+    public Task<AdminUserListResultDto> GetListAsync(
+        [FromQuery, Range(0, int.MaxValue)] int skipCount = 0,
+        [FromQuery, Range(1, 100)] int maxResultCount = 20,
+        CancellationToken cancellationToken = default)
+    {
+        return appService.GetAdminListAsync(skipCount, maxResultCount, cancellationToken);
+    }
+
     /// <summary>
     /// 创建普通用户及其登录账户。
     /// </summary>
@@ -30,20 +55,21 @@ public class UserController(IUserAppService appService) : SirloinController
     }
 
     /// <summary>
-    /// 查询指定普通用户的资料。
+    /// 查询指定普通用户的资料及最近成功登录时间。
     /// </summary>
     /// <remarks>
-    /// 前端使用 Admin 角色的 Bearer JWT。通过站内用户 ID 查看绑定的中智员工账号及关联登录账户 ID。
+    /// 前端使用 Admin 角色的 Bearer JWT。响应保留基础用户资料并提供关联登录账户及 lastLoginTime。从未成功登录时 lastLoginTime 为 null。
+    /// 账户存在时，使用 sirloinAccountId 调用现有账户停用或启用接口。关联账户缺失时 account 为 null，前端应禁用账户启停操作。
     /// </remarks>
-    /// <param name="id">站内用户 GUID，取创建用户返回的 id。</param>
+    /// <param name="id">站内用户 GUID，取列表项或创建用户返回的 id。</param>
     /// <param name="cancellationToken">服务端请求取消信号。</param>
-    /// <response code="200">返回指定用户的资料。</response>
+    /// <response code="200">返回指定用户的资料、关联账户及最近成功登录时间。</response>
     /// <response code="401">缺少有效认证。</response>
     /// <response code="403">当前身份不具备管理员权限。</response>
     /// <response code="404">用户不存在。</response>
     [HttpGet("{id}")]
-    public async Task<UserDto> GetAsync([FromRoute]Guid id, CancellationToken cancellationToken = default)
+    public Task<AdminUserDetailDto> GetAsync([FromRoute] Guid id, CancellationToken cancellationToken = default)
     {
-        return await appService.GetAsync(id, cancellationToken);
+        return appService.GetAdminDetailAsync(id, cancellationToken);
     }
 }

@@ -8,7 +8,9 @@ internal static class BusinessApiWorkflows
         1. 匿名调用 `POST /admin-api/sessions`，仅提交配置的管理员邮箱 `emailAddress`。保存响应的会话 `id`，等待邮箱收码。
         2. 匿名调用 `POST /admin-api/sessions/{id}/verification`，提交字符串 `verifyCode`。先判断响应的字符串 `success`，值为 `"true"` 才从 `token` 取得 Admin JWT。值为 `"false"` 时读取剩余次数和验证码到期时间。
         3. 请求管理接口时发送 `Authorization: Bearer <JWT>`，可通过 `GET /admin-api/my/session` 查看当前令牌关联的会话。
-        4. 用 `POST /admin-api/users` 给普通用户开户。返回的 `id` 是用户 ID，`sirloinAccountId` 是登录账户 ID。查询、启用或禁用账户时使用后者。
+        4. 用 `POST /admin-api/users` 给普通用户开户。返回的 `id` 是用户 ID，`sirloinAccountId` 是登录账户 ID。
+        5. 用 `GET /admin-api/users` 分页查看用户及账户状态。用用户 `id` 请求 `GET /admin-api/users/{id}`，查看最近成功登录时间 `lastLoginTime`。
+        6. 账户存在时，取用户资料中的 `sirloinAccountId` 作为路径参数 `{id}`，请求 `POST /admin-api/accounts/{id}/disable` 停用账户，或请求 `POST /admin-api/accounts/{id}/enable` 启用账户。根据响应的 `disabled` 更新页面状态。`account` 为 `null` 时，禁用账户启停操作。停用会阻止后续登录，已签发的 JWT 按原有效期验证。
 
         业务异常有时返回 `error.code` 和 `error.message`，字段验证错误还可能包含 `error.validationErrors`。JWT 的 401 或角色不足的 403 可能没有响应体。
         """;
